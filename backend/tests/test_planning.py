@@ -25,10 +25,10 @@ def _tl(start, end):
 
 
 def test_default_columns(make_user, login):
-    """Spec : TAB-02, DEP-02, CHG-01, DEP-20"""
+    """Spec : TAB-02, DEP-02, DEP-06, CHG-01, DEP-20"""
     c, ws, board, users = setup_board(make_user, login)
     assert [(col["title"], col["type"]) for col in board["columns"]] == [
-        ("Statut", "status"), ("Responsable", "person"), ("Chronologie", "timeline"),
+        ("Statut", "status"), ("Responsable", "person"), ("Début → Fin", "timeline"),
         ("Charge prévue", "number"), ("Charge consommée", "number"), ("Dépend de", "dependency"),
     ]
 

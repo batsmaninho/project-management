@@ -30,3 +30,9 @@
 - Toute modification de données écrit une entrée d'audit (`audit(...)`).
 - Pas de modification de schéma sans migration Alembic.
 - Textes de l'interface et messages d'erreur en français.
+
+## Git et pull requests
+
+- Le propriétaire fusionne lui-même sur GitHub ; il connaît GitLab (merge requests).
+- Pour chaque lot de travail poussé, **Claude ouvre lui-même la pull request** vers `main` avec un **titre parlant**, décrivant les changements, jamais le simple nom de la branche. La description donne l'objet, les changements, les exigences concernées (ex. DEP-06) et les vérifications faites.
+- Une branche déjà fusionnée ne reçoit plus de commits : repartir d'une nouvelle branche créée depuis `main` à jour, puis ouvrir une nouvelle pull request.

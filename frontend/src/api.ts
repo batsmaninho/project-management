@@ -101,7 +101,7 @@ export const ROLE_LABEL: Record<Role, string> = { owner: "Propriétaire", member
 export const PF_ROLE_LABEL: Record<PfRole, string> = { manager: "Gestionnaire", contributor: "Contributeur", viewer: "Lecteur" };
 export const COLUMN_TYPE_LABEL: Record<ColumnType, string> = {
   text: "Texte", status: "Statut", person: "Personne", date: "Date", number: "Nombre",
-  timeline: "Chronologie", dependency: "Dépend de",
+  timeline: "Chronologie (début → fin)", dependency: "Dépend de",
 };
 export const LINK_LABEL = { pending: "En attente d'approbation", approved: "Approuvé", rejected: "Refusé" } as const;
 

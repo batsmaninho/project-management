@@ -180,7 +180,7 @@ def create_board_with_defaults(db: Session, workspace_id: int, name: str, descri
         BoardColumn(title="Statut", type="status", settings=default_settings("status"), position=1),
         BoardColumn(title="Responsable", type="person", settings={}, position=2),
         # DEP-02 : chronologie (début / fin) à la place de l'échéance
-        BoardColumn(title="Chronologie", type="timeline", settings={}, position=3, width=200),
+        BoardColumn(title="Début → Fin", type="timeline", settings={}, position=3, width=200),
         # CHG-01 : charge en jours-homme
         BoardColumn(title="Charge prévue", type="number", settings={"role": "load_planned", "unit": "j"}, position=4, width=120),
         BoardColumn(title="Charge consommée", type="number", settings={"role": "load_spent", "unit": "j"}, position=5, width=140),
