@@ -41,3 +41,4 @@ reportée dans la spec, puis codée.
 | [005-export-et-audit.md](005-export-et-audit.md) | Export Excel, journal d'audit | Implémentée |
 | [010-interface.md](010-interface.md) | Interface utilisateur v0 | Implémentée |
 | [011-sous-elements.md](011-sous-elements.md) | Sous-éléments des tâches | Brouillon |
+| [012-charge.md](012-charge.md) | Charge des tâches et des projets | Brouillon |
