@@ -7,7 +7,7 @@ def test_project_fields_and_indicators(make_user, login):
     """Spec : PORT-01, PORT-10, PORT-11, PORT-12"""
     c, ws, board, users = setup_board(make_user, login)
     status_col = next(col for col in board["columns"] if col["type"] == "status")
-    date_col = next(col for col in board["columns"] if col["type"] == "date")
+    date_col = c.post(f"/api/boards/{board['id']}/columns", json={"title": "Livraison", "type": "date"}).json()
     group_id = board["groups"][0]["id"]
     yesterday = (date.today() - timedelta(days=1)).isoformat()
     for name, st, due in [("a", "done", None), ("b", "doing", yesterday), ("c", None, None), ("d", "done", yesterday)]:
