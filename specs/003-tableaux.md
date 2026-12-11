@@ -41,6 +41,6 @@ Chaque tableau a ses propres **colonnes typées**.
 
 ## Questions ouvertes
 
-- Sous-éléments (sous-tâches) : nécessaires en v1 ?
+- Sous-éléments (sous-tâches) : voir [011-sous-elements.md](011-sous-elements.md).
 - Autres types de colonnes souhaités (lien, fichier, liste déroulante, chronologie) ?
 - Commentaires sur les éléments ?
