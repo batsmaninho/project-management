@@ -1,0 +1,126 @@
+"""Initialisation au démarrage : premier administrateur et données de démonstration."""
+
+import logging
+
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from app.core.database import SessionLocal
+from app.core.models import ROLE_MEMBER, ROLE_OWNER, Item, User, Workspace, WorkspaceMember
+from app.core.security import hash_password
+from app.core.settings import get_settings
+
+log = logging.getLogger(__name__)
+
+
+def ensure_initial_admin(db: Session) -> None:
+    s = get_settings()
+    if not s.INITIAL_ADMIN_EMAIL or not s.INITIAL_ADMIN_PASSWORD:
+        return
+    email = s.INITIAL_ADMIN_EMAIL.lower()
+    if db.scalar(select(User).where(func.lower(User.email) == email)):
+        return
+    db.add(
+        User(
+            email=email,
+            name=s.INITIAL_ADMIN_NAME,
+            password_hash=hash_password(s.INITIAL_ADMIN_PASSWORD),
+            is_superadmin=True,
+        )
+    )
+    db.commit()
+    log.info("Administrateur initial créé : %s", email)
+
+
+def seed_demo(db: Session) -> None:
+    """Crée un espace de démonstration si aucun espace n'existe."""
+    from app.api.routes.workspaces import create_board_with_defaults
+
+    if db.scalar(select(func.count()).select_from(Workspace)):
+        return
+    admin = db.scalar(select(User).where(User.is_superadmin.is_(True)).order_by(User.id))
+    if admin is None:
+        return
+    demo_users = [
+        ("Camille Martin", "camille.martin@exemple.fr"),
+        ("Hugo Bernard", "hugo.bernard@exemple.fr"),
+        ("Léa Dubois", "lea.dubois@exemple.fr"),
+    ]
+    people = [admin]
+    for name, email in demo_users:
+        u = db.scalar(select(User).where(User.email == email))
+        if u is None:
+            # Comptes de démonstration sans mot de passe : ils ne peuvent pas se connecter
+            u = User(email=email, name=name, password_hash=None)
+            db.add(u)
+        people.append(u)
+    db.flush()
+
+    ws = Workspace(name="Direction des opérations")
+    ws.members = [WorkspaceMember(user_id=admin.id, role=ROLE_OWNER)] + [
+        WorkspaceMember(user_id=u.id, role=ROLE_MEMBER) for u in people[1:]
+    ]
+    db.add(ws)
+    db.flush()
+
+    board = create_board_with_defaults(db, ws.id, "Déploiement nouvel ERP", "Projet de migration ERP 2027")
+    from datetime import date
+
+    board.manager_id = people[1].id
+    board.sponsor = "Direction financière"
+    board.phase, board.health, board.priority = "execution", "amber", "high"
+    board.health_comment = "Reprise des données fournisseurs bloquée"
+    board.start_date, board.end_date = date(2027, 1, 4), date(2027, 6, 30)
+    board.budget, board.spent = 450000, 180000
+    for name, manager, sponsor, phase, health, prio, start, end, budget, spent in [
+        ("Renouvellement parc PC", people[2], "DSI", "execution", "green", "medium",
+         date(2027, 2, 1), date(2027, 9, 30), 220000, 40000),
+        ("Portail fournisseurs", people[3], "Direction des achats", "framing", "red", "critical",
+         date(2027, 3, 1), date(2027, 12, 15), 150000, 5000),
+    ]:
+        other = create_board_with_defaults(db, ws.id, name)
+        other.manager_id, other.sponsor, other.phase, other.health = manager.id, sponsor, phase, health
+        other.priority, other.start_date, other.end_date = prio, start, end
+        other.budget, other.spent = budget, spent
+    status_col, person_col, date_col = board.columns
+    board.groups[0].title = "Cadrage"
+    from app.core.models import Group
+
+    g2 = Group(board_id=board.id, title="Paramétrage", color="#a25ddc", position=2)
+    g3 = Group(board_id=board.id, title="Formation & bascule", color="#00c875", position=3)
+    db.add_all([g2, g3])
+    db.flush()
+    rows = [
+        (board.groups[0], "Recueil des besoins métiers", "done", people[1], "2027-01-15"),
+        (board.groups[0], "Choix de l'intégrateur", "done", people[0], "2027-01-31"),
+        (board.groups[0], "Validation budget COMEX", "doing", people[0], "2027-02-10"),
+        (g2, "Paramétrage module achats", "doing", people[2], "2027-03-15"),
+        (g2, "Reprise des données fournisseurs", "stuck", people[3], "2027-03-01"),
+        (g2, "Interfaces avec la paie", "todo", people[2], "2027-04-01"),
+        (g3, "Plan de formation", "todo", people[3], "2027-04-15"),
+        (g3, "Recette utilisateurs", "todo", people[1], "2027-05-10"),
+    ]
+    for pos, (group, name, st, person, due) in enumerate(rows, start=1):
+        db.add(
+            Item(
+                board_id=board.id,
+                group_id=group.id,
+                name=name,
+                position=pos,
+                created_by_id=admin.id,
+                values={
+                    str(status_col.id): st,
+                    str(person_col.id): person.id,
+                    str(date_col.id): due,
+                },
+            )
+        )
+    db.commit()
+    log.info("Données de démonstration créées")
+
+
+def run() -> None:
+    with SessionLocal() as db:
+        ensure_initial_admin(db)
+        if get_settings().SEED_DEMO:
+            seed_demo(db)

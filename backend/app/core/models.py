@@ -1,0 +1,190 @@
+"""Modèle de données.
+
+Organisation :
+    Workspace (espace de travail) ─┬─ WorkspaceMember (rôle de chaque utilisateur)
+                                   └─ Board (tableau) ─┬─ BoardColumn (colonne typée)
+                                                       ├─ Group (groupe d'éléments)
+                                                       └─ Item (élément / ligne)
+
+Les valeurs des colonnes d'un élément sont stockées dans Item.values (JSONB),
+sous la forme {"<id de colonne>": valeur}.
+"""
+
+from datetime import date, datetime, timezone
+
+from sqlalchemy import (
+    Boolean,
+    Date,
+    DateTime,
+    Float,
+    ForeignKey,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+)
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from app.core.database import Base
+
+
+def utcnow() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+# Rôles dans un espace de travail, du plus fort au plus faible
+ROLE_OWNER = "owner"  # gère les membres et peut supprimer l'espace
+ROLE_MEMBER = "member"  # crée et modifie tableaux, colonnes, éléments
+ROLE_VIEWER = "viewer"  # lecture seule
+ROLES = (ROLE_OWNER, ROLE_MEMBER, ROLE_VIEWER)
+
+# Fiche projet (vue portefeuille)
+PROJECT_PHASES = ("idea", "framing", "execution", "closing", "done", "on_hold")
+PROJECT_HEALTH = ("green", "amber", "red")
+PROJECT_PRIORITIES = ("low", "medium", "high", "critical")
+
+# Types de colonnes disponibles
+COLUMN_TYPES = ("text", "status", "person", "date", "number")
+
+
+class User(Base):
+    __tablename__ = "users"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    email: Mapped[str] = mapped_column(String(255), unique=True, index=True)
+    name: Mapped[str] = mapped_column(String(255))
+    # Connexion locale (phase exploratoire). Vide pour les comptes SSO.
+    password_hash: Mapped[str | None] = mapped_column(String(255))
+    # Identifiant Entra ID (claim "oid"), renseigné à la première connexion SSO
+    external_id: Mapped[str | None] = mapped_column(String(255), unique=True)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    # Administrateur de la plateforme (gestion des comptes)
+    is_superadmin: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class Workspace(Base):
+    __tablename__ = "workspaces"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(255))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+    members: Mapped[list["WorkspaceMember"]] = relationship(
+        back_populates="workspace", cascade="all, delete-orphan"
+    )
+    boards: Mapped[list["Board"]] = relationship(
+        back_populates="workspace", cascade="all, delete-orphan", order_by="Board.position"
+    )
+
+
+class WorkspaceMember(Base):
+    __tablename__ = "workspace_members"
+    __table_args__ = (UniqueConstraint("workspace_id", "user_id"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    workspace_id: Mapped[int] = mapped_column(ForeignKey("workspaces.id", ondelete="CASCADE"))
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    role: Mapped[str] = mapped_column(String(20), default=ROLE_MEMBER)
+
+    workspace: Mapped[Workspace] = relationship(back_populates="members")
+    user: Mapped[User] = relationship()
+
+
+class Board(Base):
+    __tablename__ = "boards"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    workspace_id: Mapped[int] = mapped_column(
+        ForeignKey("workspaces.id", ondelete="CASCADE"), index=True
+    )
+    name: Mapped[str] = mapped_column(String(255))
+    description: Mapped[str] = mapped_column(Text, default="")
+    position: Mapped[float] = mapped_column(Float, default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+    # ─── Fiche projet : chaque tableau est un projet du portefeuille ───
+    manager_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    phase: Mapped[str] = mapped_column(String(20), default="framing")
+    health: Mapped[str] = mapped_column(String(10), default="green")
+    priority: Mapped[str] = mapped_column(String(10), default="medium")
+    start_date: Mapped[date | None] = mapped_column(Date)
+    end_date: Mapped[date | None] = mapped_column(Date)
+    budget: Mapped[float | None] = mapped_column(Float)  # budget prévu, en euros
+    spent: Mapped[float | None] = mapped_column(Float)  # consommé, en euros
+    sponsor: Mapped[str] = mapped_column(String(255), default="")  # direction commanditaire
+    health_comment: Mapped[str] = mapped_column(Text, default="")
+
+    workspace: Mapped[Workspace] = relationship(back_populates="boards")
+    columns: Mapped[list["BoardColumn"]] = relationship(
+        back_populates="board", cascade="all, delete-orphan", order_by="BoardColumn.position"
+    )
+    groups: Mapped[list["Group"]] = relationship(
+        back_populates="board", cascade="all, delete-orphan", order_by="Group.position"
+    )
+    items: Mapped[list["Item"]] = relationship(
+        back_populates="board", cascade="all, delete-orphan", order_by="Item.position"
+    )
+
+
+class BoardColumn(Base):
+    __tablename__ = "board_columns"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    board_id: Mapped[int] = mapped_column(ForeignKey("boards.id", ondelete="CASCADE"), index=True)
+    title: Mapped[str] = mapped_column(String(255))
+    type: Mapped[str] = mapped_column(String(20))
+    # Réglages propres au type. Statut : {"labels": [{"id", "label", "color"}]}
+    settings: Mapped[dict] = mapped_column(JSONB, default=dict)
+    position: Mapped[float] = mapped_column(Float, default=0)
+    width: Mapped[int] = mapped_column(Integer, default=160)
+
+    board: Mapped[Board] = relationship(back_populates="columns")
+
+
+class Group(Base):
+    __tablename__ = "groups"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    board_id: Mapped[int] = mapped_column(ForeignKey("boards.id", ondelete="CASCADE"), index=True)
+    title: Mapped[str] = mapped_column(String(255))
+    color: Mapped[str] = mapped_column(String(20), default="#579bfc")
+    position: Mapped[float] = mapped_column(Float, default=0)
+
+    board: Mapped[Board] = relationship(back_populates="groups")
+
+
+class Item(Base):
+    __tablename__ = "items"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    board_id: Mapped[int] = mapped_column(ForeignKey("boards.id", ondelete="CASCADE"), index=True)
+    group_id: Mapped[int] = mapped_column(ForeignKey("groups.id", ondelete="CASCADE"), index=True)
+    name: Mapped[str] = mapped_column(String(500))
+    values: Mapped[dict] = mapped_column(JSONB, default=dict)
+    position: Mapped[float] = mapped_column(Float, default=0)
+    created_by_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, onupdate=utcnow
+    )
+
+    board: Mapped[Board] = relationship(back_populates="items")
+
+
+class AuditLog(Base):
+    """Journal d'audit : qui a fait quoi, quand."""
+
+    __tablename__ = "audit_logs"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
+    user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    workspace_id: Mapped[int | None] = mapped_column(
+        ForeignKey("workspaces.id", ondelete="SET NULL"), index=True
+    )
+    entity: Mapped[str] = mapped_column(String(50))
+    entity_id: Mapped[int | None] = mapped_column(Integer)
+    action: Mapped[str] = mapped_column(String(50))
+    details: Mapped[dict] = mapped_column(JSONB, default=dict)
