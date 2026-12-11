@@ -1,6 +1,6 @@
 # 012 — Charge des tâches et des projets
 
-Statut : **Validée**
+Statut : **Implémentée**
 
 Complète les specs 003 (colonnes), 004 (indicateurs) et 011 (sous-éléments). Décisions du 11/12/2026 :
 charge prévue et consommée, en jours-homme, total au niveau du projet, somme remontée des sous-éléments.

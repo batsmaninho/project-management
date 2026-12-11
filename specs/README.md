@@ -40,6 +40,6 @@ reportée dans la spec, puis codée.
 | [004-portefeuille.md](004-portefeuille.md) | Fiche projet, météo et portefeuilles | Implémentée |
 | [005-export-et-audit.md](005-export-et-audit.md) | Export Excel, journal d'audit | Implémentée |
 | [010-interface.md](010-interface.md) | Interface utilisateur v0 | Implémentée |
-| [011-sous-elements.md](011-sous-elements.md) | Sous-éléments des tâches | Validée |
-| [012-charge.md](012-charge.md) | Charge des tâches et des projets | Validée |
-| [013-dates-et-dependances.md](013-dates-et-dependances.md) | Début / fin, jalons, dépendances | Validée |
+| [011-sous-elements.md](011-sous-elements.md) | Sous-éléments des tâches | Implémentée |
+| [012-charge.md](012-charge.md) | Charge des tâches et des projets | Implémentée |
+| [013-dates-et-dependances.md](013-dates-et-dependances.md) | Début / fin, jalons, dépendances | Implémentée |

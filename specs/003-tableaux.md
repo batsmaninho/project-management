@@ -10,7 +10,7 @@ Chaque tableau a ses propres **colonnes typées**.
 ## Tableaux
 
 - TAB-01 : Un membre de l'espace peut créer, renommer, décrire et supprimer un tableau.
-- TAB-02 : Un nouveau tableau est créé avec les colonnes « Statut », « Responsable », « Échéance » et un groupe « Nouveau groupe ».
+- TAB-02 : Un nouveau tableau est créé avec les colonnes « Statut », « Responsable », « Échéance » et un groupe « Nouveau groupe ». *(Remplacé : « Échéance » devient « Chronologie » (DEP-02) ; ajout des colonnes de charge (CHG-01) et « Dépend de » (DEP-20).)*
 
 ## Colonnes
 

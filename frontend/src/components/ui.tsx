@@ -33,8 +33,8 @@ export function useErrorToast() {
 
 // ─── Fenêtre ──────────────────────────────────────────────────────────────
 
-export function Modal({ title, onClose, children, footer }: {
-  title: string; onClose: () => void; children: ReactNode; footer?: ReactNode;
+export function Modal({ title, onClose, children, footer, wide }: {
+  title: string; onClose: () => void; children: ReactNode; footer?: ReactNode; wide?: boolean;
 }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -43,7 +43,7 @@ export function Modal({ title, onClose, children, footer }: {
   }, [onClose]);
   return (
     <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="modal" role="dialog" aria-label={title}>
+      <div className={`modal${wide ? " wide" : ""}`} role="dialog" aria-label={title}>
         <div className="modal-head">
           <h2>{title}</h2>
           <button className="ghost" onClick={onClose} aria-label="Fermer">✕</button>
@@ -111,6 +111,13 @@ export function Criticality({ value }: { value: number | null }) {
       {[1, 2, 3, 4, 5].map((n) => <span key={n} className={value && n <= value ? "on" : ""} />)}
     </span>
   );
+}
+
+/** CHG-22 : % de charge consommée, en rouge au-delà de 100 %. */
+export function LoadRatio({ value }: { value: number | null }) {
+  if (value == null) return <span className="muted">—</span>;
+  const pct = Math.round(value * 100);
+  return <strong style={pct > 100 ? { color: "var(--danger)" } : undefined}>{pct} %</strong>;
 }
 
 export function Progress({ value }: { value: number }) {

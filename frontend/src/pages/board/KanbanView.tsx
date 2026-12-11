@@ -61,20 +61,26 @@ function Card({ board, item, disabled }: { board: Board; item: Item; disabled: b
   const group = board.groups.find((g) => g.id === item.group_id);
   const personCol = board.columns.find((c) => c.type === "person");
   const dateCol = board.columns.find((c) => c.type === "date");
+  const tlCol = board.columns.find((c) => c.type === "timeline");
   const person = personCol ? board.members.find((m) => m.id === item.values[String(personCol.id)]) : undefined;
-  const due = dateCol ? (item.values[String(dateCol.id)] as string | undefined) : undefined;
+  const due = tlCol
+    ? (item.values[String(tlCol.id)] as { end?: string } | undefined)?.end
+    : dateCol ? (item.values[String(dateCol.id)] as string | undefined) : undefined;
+  const subs = board.items.filter((i) => i.parent_id === item.id);  // SUB-23
+  const subsDone = subs.filter((i) => isDone(board, i)).length;
   const late = !!due && due < todayIso() && !isDone(board, item);
   return (
     <div ref={setNodeRef} {...listeners} {...attributes}
       className={`kanban-card${isDragging ? " dragging" : ""}`}
       style={{ transform: transform ? `translate(${transform.x}px, ${transform.y}px)` : undefined, cursor: disabled ? "default" : undefined, zIndex: isDragging ? 10 : undefined, position: "relative" }}>
-      <div>{item.name}</div>
+      <div>{item.is_milestone && <span className="milestone">◆ </span>}{item.name}</div>
       <div className="meta">
         <span className="row" style={{ gap: 4 }}>
           {group && <span className="dot" style={{ background: group.color, width: 8, height: 8 }} />}
           {group?.title}
         </span>
         <span className="row" style={{ gap: 6 }}>
+          {subs.length > 0 && <span className="sub-count" title="Sous-éléments terminés / total">{subsDone}/{subs.length}</span>}
           {due && <span style={late ? { color: "var(--danger)", fontWeight: 600 } : undefined}>{formatDate(due)}</span>}
           {person && <Avatar user={person} />}
         </span>

@@ -235,3 +235,87 @@ table.list td.link { color: var(--primary); font-weight: 500; }
 .sidebar .popover a.opt:hover { background: #eef1f8; color: var(--text); }
 .editable { cursor: text; border-radius: 4px; padding: 2px 4px; margin-left: -4px; }
 .editable:hover { outline: 1px dashed var(--border); }
+
+/* ─── Sous-éléments, charge, chronologie, dépendances (specs 011 à 013) ─── */
+.item-name { justify-content: flex-start; }
+.item-name .item-menu { margin-left: auto; }
+.sub-toggle { border: none; background: transparent; padding: 0 2px; width: 18px; color: var(--muted); font-size: 12px; }
+.sub-toggle.empty { opacity: 0; }
+tr:hover .sub-toggle.empty { opacity: 0.45; }
+.sub-count { font-size: 11px; background: #eef1f8; color: var(--muted); border-radius: 10px; padding: 1px 7px; cursor: pointer; white-space: nowrap; }
+.milestone { color: #a25ddc; font-size: 13px; }
+.item-name.sub { padding-left: 26px; }
+.sub-mark { color: var(--muted); margin-right: 2px; }
+table.grid tr.sub-row td { background: #fafbfd; height: 34px; }
+table.grid tr.sub-row td.name-col { background: #fafbfd; }
+table.grid tr.sub-row td .cell { height: 34px; }
+table.grid .sub-input { padding-left: 34px; height: 32px !important; background: transparent; }
+table.grid td .cell.computed { color: var(--muted); font-style: italic; }
+table.grid td .cell.timeline.filled { font-size: 12.5px; }
+table.grid td .cell.timeline.filled:not(.milestone-cell)::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--primary); margin-right: 6px; opacity: 0.7; }
+table.grid td .cell.deps { justify-content: flex-start; gap: 4px; overflow: hidden; flex-wrap: nowrap; }
+.chip { font-size: 11.5px; background: #e8eefc; color: #2f4fa8; border-radius: 10px; padding: 2px 8px; white-space: nowrap; max-width: 140px; overflow: hidden; text-overflow: ellipsis; }
+table.grid tr.group-footer td { height: 30px; background: transparent; border-right: none; text-align: center; }
+table.grid tr.group-footer td.name-col { background: var(--bg); }
+.warning-line { color: var(--danger); font-size: 13px; margin: 8px 0 0; }
+.ellipsis { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.modal.wide { width: 980px; }
+
+/* Frise partagée (Gantt du projet et fenêtre d'impact) */
+.tl-scale { position: relative; height: 34px; border-bottom: 1px solid var(--border); }
+.tl-scale span { position: absolute; font-size: 11px; color: var(--muted); white-space: nowrap; padding-left: 3px; border-left: 1px solid var(--border); }
+.tl-scale span.month { top: 2px; font-weight: 600; color: var(--text); height: 32px; }
+.tl-scale span.week { top: 18px; height: 16px; }
+.tl-marker { position: absolute; top: 0; z-index: 2; pointer-events: auto; }
+
+.gantt-project { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 0 12px; }
+.gp-legend { padding: 0 14px 8px; }
+.gp-scroll { overflow-x: auto; }
+.gp-grid { display: grid; }
+.gp-corner { position: sticky; left: 0; z-index: 3; background: var(--panel); border-bottom: 1px solid var(--border); border-right: 1px solid var(--border); font-size: 13px; color: var(--muted); padding: 8px 12px; }
+.gp-labels { position: sticky; left: 0; z-index: 3; background: var(--panel); border-right: 1px solid var(--border); }
+.gp-row { height: 32px; display: flex; align-items: center; gap: 6px; padding: 0 12px; border-bottom: 1px solid #f0f1f5; font-size: 13px; }
+.gp-row.sub { padding-left: 30px; color: var(--muted); }
+.gp-row.gp-group { font-weight: 600; background: #f8f9fc; }
+.gp-row.edited { font-weight: 700; color: var(--primary); }
+.gp-row.shifted { font-weight: 600; }
+.gp-canvas { position: relative; background-image: linear-gradient(#f0f1f5 1px, transparent 1px); background-size: 100% 32px; }
+.gp-weekend { position: absolute; top: 0; background: #f6f7fa; }
+.gp-arrows { position: absolute; top: 0; left: 0; pointer-events: none; z-index: 1; }
+.gp-bar { position: absolute; height: 20px; border-radius: 5px; color: #fff; font-size: 11.5px; display: flex; align-items: center; z-index: 2; box-shadow: 0 1px 2px rgba(0,0,0,0.12); user-select: none; }
+.gp-bar.sub { height: 12px; opacity: 0.6; }
+.gp-bar.done { opacity: 0.55; }
+.gp-bar.draggable { cursor: grab; }
+.gp-bar.moving { cursor: grabbing; outline: 2px solid var(--text); z-index: 4; }
+.gp-bar-label { padding: 0 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 1px rgba(0,0,0,0.25); pointer-events: none; }
+.gp-bar.moving .gp-bar-label { overflow: visible; color: var(--text); text-shadow: none; transform: translateY(-20px); }
+.gp-handle { position: absolute; top: 0; bottom: 0; width: 7px; cursor: ew-resize; }
+.gp-handle.start { left: 0; border-radius: 5px 0 0 5px; }
+.gp-handle.end { right: 0; border-radius: 0 5px 5px 0; }
+.gp-bar:hover .gp-handle { background: rgba(0,0,0,0.18); }
+.gp-milestone { position: absolute; width: 16px; height: 16px; background: #a25ddc; transform: rotate(45deg); z-index: 2; border: 2px solid #fff; box-shadow: 0 0 0 1px #a25ddc; }
+.gp-milestone.small { width: 12px; height: 12px; }
+.gp-milestone.draggable { cursor: grab; }
+.gp-milestone.moving { box-shadow: 0 0 0 2px var(--text); }
+.gp-nodate { position: absolute; left: 8px; font-size: 11px; color: var(--muted); font-style: italic; }
+
+/* Fenêtre d'impact (DEP-50 à DEP-55) */
+.impact-change { font-size: 15px; padding: 10px 12px; background: #f3f6fe; border-radius: 6px; margin-bottom: 12px; }
+.impact-change .arrow { color: var(--primary); font-weight: 700; margin: 0 10px; font-size: 18px; }
+.impact-end { border-radius: 8px; padding: 12px 14px; margin-bottom: 14px; display: grid; gap: 4px; border: 1px solid; }
+.impact-end-main { font-size: 17px; }
+.impact-end.ok { background: #e6f9f0; border-color: #9ee5c4; color: #0b6b43; }
+.impact-end.warn { background: #fff6e8; border-color: #fdd49a; color: #8a5300; }
+.impact-end.bad { background: #fdecef; border-color: #f4a8b4; color: #a3182e; }
+.impact-delta { font-weight: 700; white-space: nowrap; }
+.impact-list { margin-bottom: 14px; }
+.impact-list tr.milestone-row td { background: #f7f0fc; }
+.impact-timeline .gp-row { height: 26px; }
+.impact-timeline .gp-canvas { background-size: 100% 26px; }
+.gp-bar.thin { height: 12px; }
+.gp-bar.ghost { background: repeating-linear-gradient(45deg, #d5d8e0, #d5d8e0 4px, #e6e8ee 4px, #e6e8ee 8px); box-shadow: none; opacity: 0.9; }
+.gp-bar.highlight { outline: 2px solid rgba(0,0,0,0.35); }
+.gp-milestone.ghost { background: #d5d8e0; box-shadow: 0 0 0 1px #c0c4cf; }
+.gp-milestone.highlight { box-shadow: 0 0 0 2px #a25ddc, 0 0 0 4px rgba(162, 93, 220, 0.25); }
+/* Un menu ouvert dans une cellule « collante » passe au-dessus des lignes suivantes */
+table.grid td:has(.popover), table.grid th:has(.popover) { z-index: 6; }

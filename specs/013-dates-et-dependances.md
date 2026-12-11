@@ -1,6 +1,6 @@
 # 013 — Dates de début et de fin, jalons et dépendances
 
-Statut : **Validée**
+Statut : **Implémentée**
 
 Complète les specs 003 (colonnes), 004 (indicateurs), 011 (sous-éléments) et 012 (charge).
 

@@ -4,11 +4,12 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   api, AXES, AXIS_LABEL, formatDate, formatEuros, formatEurosShort, HEALTH_COLOR, HEALTH_LABEL, PF_ROLE_LABEL, PHASE_LABEL,
   type Axis, type Health, type Phase, type Portfolio, type PortfolioProject,
+  formatDays,
 } from "../api";
 import { MembersDialog } from "../components/dialogs";
-import { Criticality, Modal, Progress, WeatherDots, useErrorToast } from "../components/ui";
+import { Criticality, LoadRatio, Modal, Progress, WeatherDots, useErrorToast } from "../components/ui";
 
-type SortKey = "name" | "workspace" | "manager" | "phase" | "criticality" | "health" | "end" | "progress" | "budget";
+type SortKey = "name" | "workspace" | "manager" | "phase" | "criticality" | "health" | "end" | "progress" | "budget" | "load";
 const HEALTH_RANK: Record<Health, number> = { red: 0, amber: 1, green: 2 };
 
 export default function PortfolioPage() {
@@ -39,6 +40,7 @@ export default function PortfolioPage() {
         case "end": return x.end_date ?? "9999";
         case "progress": return x.progress;
         case "budget": return x.budget ?? 0;
+        case "load": return x.load_ratio ?? -1;
       }
     };
     return [...list].sort((a, b) => {
@@ -56,6 +58,9 @@ export default function PortfolioPage() {
     red: p.projects.filter((x) => AXES.some((a) => x.weather[a].shown === "red")).length,
     budget: p.projects.reduce((s, x) => s + (x.budget ?? 0), 0),
     spent: p.projects.reduce((s, x) => s + (x.spent ?? 0), 0),
+    // CHG-21 : totaux de charge sur les projets approuvés
+    loadPlanned: p.projects.reduce((s, x) => s + x.load_planned, 0),
+    loadSpent: p.projects.reduce((s, x) => s + x.load_spent, 0),
   };
 
   async function decide(project: PortfolioProject, approve: boolean) {
@@ -104,6 +109,11 @@ export default function PortfolioPage() {
           <div className="value" style={{ fontSize: 20 }}>{formatEuros(kpi.spent)}</div>
           {kpi.budget > 0 && <div className="small muted">{Math.round((kpi.spent / kpi.budget) * 100)} % du prévu</div>}
         </div>
+        <div className="kpi">
+          <div className="label">Charge consommée / prévue</div>
+          <div className="value" style={{ fontSize: 20 }}>{formatDays(kpi.loadSpent) || "0 j"} / {formatDays(kpi.loadPlanned) || "0 j"}</div>
+          {kpi.loadPlanned > 0 && <div className="small"><LoadRatio value={kpi.loadSpent / kpi.loadPlanned} /> <span className="muted">consommé</span></div>}
+        </div>
       </div>
 
       {isManager && p.pending.length > 0 && (
@@ -141,7 +151,7 @@ export default function PortfolioPage() {
           <thead>
             <tr>
               {th("name", "Projet")}{th("workspace", "Espace")}{th("manager", "Chef de projet")}{th("phase", "Phase")}
-              {th("criticality", "Criticité")}{th("health", "Météo")}{th("end", "Dates")}{th("progress", "Avancement")}{th("budget", "Budget")}
+              {th("criticality", "Criticité")}{th("health", "Météo")}{th("end", "Dates")}{th("progress", "Avancement")}{th("budget", "Budget")}{th("load", "Charge (j)")}
             </tr>
           </thead>
           <tbody>
@@ -159,9 +169,12 @@ export default function PortfolioPage() {
                 <td className="small">{formatDate(x.start_date) || "?"} → {formatDate(x.end_date) || "?"}</td>
                 <td style={{ minWidth: 140 }}><Progress value={x.progress} /></td>
                 <td className="small" title={`Consommé ${formatEuros(x.spent)} sur ${formatEuros(x.budget)}`}>{formatEurosShort(x.spent)} / {formatEurosShort(x.budget)}</td>
+                <td className="small" title="Charge consommée / prévue (jours-homme)">
+                  {x.load_planned || x.load_spent ? <>{formatDays(x.load_spent)} / {formatDays(x.load_planned)} · <LoadRatio value={x.load_ratio} /></> : <span className="muted">—</span>}
+                </td>
               </tr>
             ))}
-            {projects.length === 0 && <tr><td colSpan={9} className="muted" style={{ textAlign: "center", padding: 24 }}>Aucun projet</td></tr>}
+            {projects.length === 0 && <tr><td colSpan={10} className="muted" style={{ textAlign: "center", padding: 24 }}>Aucun projet</td></tr>}
           </tbody>
         </table>
       </div>

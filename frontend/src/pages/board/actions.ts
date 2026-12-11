@@ -1,6 +1,6 @@
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { api, type Board, type ColumnType, type Item, type StatusLabel } from "../../api";
+import { api, ApiError, type Board, type ColumnType, type Impact, type Item, type StatusLabel } from "../../api";
 import { useErrorToast } from "../../components/ui";
 
 export interface BoardActions {
@@ -12,10 +12,19 @@ export interface BoardActions {
   updateColumn: (id: number, patch: { title?: string; labels?: StatusLabel[] }) => void;
   deleteColumn: (id: number) => void;
   addItem: (groupId: number, name: string) => void;
-  updateItem: (id: number, patch: { name?: string; group_id?: number }) => void;
+  updateItem: (id: number, patch: { name?: string; group_id?: number; is_milestone?: boolean }) => void;
+  addSubItem: (parent: Item, name: string) => void;
+  /** Modifie des valeurs ; si d'autres éléments sont décalés, ouvre la fenêtre d'impact (DEP-50). */
+  patchValues: (item: Item, values: Record<string, unknown>) => void;
   deleteItem: (id: number) => void;
   setValue: (item: Item, columnId: number, value: unknown) => void;
+  /** Fenêtre d'impact en attente de confirmation (DEP-50 à DEP-56). */
+  impact: PendingImpact | null;
+  applyImpact: () => void;
+  cancelImpact: () => void;
 }
+
+export interface PendingImpact { item: Item; body: Record<string, unknown>; impact: Impact }
 
 /** Actions sur un tableau : appel API puis rechargement (mise à jour immédiate des cellules). */
 export function useBoardActions(boardId: number): BoardActions {
@@ -23,6 +32,22 @@ export function useBoardActions(boardId: number): BoardActions {
   const onError = useErrorToast();
   const key = ["board", boardId];
   const pending = useRef(0);
+  const [impact, setImpact] = useState<PendingImpact | null>(null);
+
+  /** PATCH d'un élément : une réponse 409 avec impact ouvre la fenêtre de confirmation. */
+  const patchItem = async (item: Item, body: Record<string, unknown>): Promise<void> => {
+    try {
+      await api(`/items/${item.id}`, { method: "PATCH", body });
+    } catch (e) {
+      const detail = e instanceof ApiError && e.status === 409 ? (e.detail as { impact?: Impact }) : undefined;
+      if (detail?.impact) {
+        const { apply_shifts: _a, planning_version: _v, ...request } = body;
+        setImpact({ item, body: request, impact: detail.impact });
+        return;
+      }
+      throw e;
+    }
+  };
 
   const refresh = async (sidebar = false) => {
     await qc.invalidateQueries({ queryKey: key });
@@ -43,7 +68,24 @@ export function useBoardActions(boardId: number): BoardActions {
     updateColumn: (id, patch) => run(() => api(`/columns/${id}`, { method: "PATCH", body: patch })),
     deleteColumn: (id) => run(() => api(`/columns/${id}`, { method: "DELETE" })),
     addItem: (groupId, name) => run(() => api(`/boards/${boardId}/items`, { method: "POST", body: { group_id: groupId, name } })),
-    updateItem: (id, patch) => run(() => api(`/items/${id}`, { method: "PATCH", body: patch })),
+    updateItem: (id, patch) => {
+      const item = qc.getQueryData<Board>(key)?.items.find((i) => i.id === id);
+      void run(() => item ? patchItem(item, patch) : api(`/items/${id}`, { method: "PATCH", body: patch }));
+    },
+    addSubItem: (parent, name) => run(() => api(`/boards/${boardId}/items`, {
+      method: "POST", body: { group_id: parent.group_id, parent_id: parent.id, name },
+    })),
+    patchValues: (item, values) => void run(() => patchItem(item, { values })),
+    impact,
+    applyImpact: () => {
+      if (!impact) return;
+      const current = impact;
+      setImpact(null);
+      void run(() => patchItem(current.item, {
+        ...current.body, apply_shifts: true, planning_version: current.impact.planning_version,
+      }));
+    },
+    cancelImpact: () => { setImpact(null); void refresh(); },
     deleteItem: (id) => run(() => api(`/items/${id}`, { method: "DELETE" })),
     setValue: (item, columnId, value) => {
       // Mise à jour optimiste de la cellule, corrigée par le rechargement.
@@ -61,7 +103,7 @@ export function useBoardActions(boardId: number): BoardActions {
       pending.current += 1;
       void (async () => {
         try {
-          await api(`/items/${item.id}`, { method: "PATCH", body: { values: { [String(columnId)]: value } } });
+          await patchItem(item, { values: { [String(columnId)]: value } });
         } catch (e) {
           onError(e);
         }

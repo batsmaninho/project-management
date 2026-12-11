@@ -2,10 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   api, AXES, AXIS_FIELD, AXIS_LABEL, HEALTH_COLOR, HEALTH_LABEL, LINK_LABEL, PHASE_LABEL, PRIORITY_LABEL,
-  type Board, type Health, type Phase, type Priority, type ProjectFields,
-} from "../../api";
+  type Board, type Health, type Phase, type Priority, type ProjectFields, formatDays, formatDate } from "../../api";
 import { useMe, usePortfolios } from "../../hooks";
-import { Criticality, HealthDot, Progress, useErrorToast, useToast } from "../../components/ui";
+import { Criticality, HealthDot, LoadRatio, Progress, useErrorToast, useToast } from "../../components/ui";
 import type { BoardActions } from "./actions";
 
 type Draft = ProjectFields & { description: string };
@@ -152,6 +151,21 @@ export default function ProjectSheet({ board, actions, readOnly, stats }: {
           <div className="stat"><span>Éléments en retard</span><strong style={stats.overdue ? { color: "var(--danger)" } : undefined}>{stats.overdue}</strong></div>
           <div className="stat"><span>Projet en retard</span><strong style={stats.late ? { color: "var(--danger)" } : undefined}>{stats.late ? "Oui" : "Non"}</strong></div>
           <div className="stat"><span>Criticité (portefeuille)</span><Criticality value={board.criticality} /></div>
+          {/* CHG-20, CHG-22 : charge du projet */}
+          <div className="stat"><span>Charge prévue</span><strong>{formatDays(board.load_planned)}</strong></div>
+          <div className="stat"><span>Charge consommée</span><strong>{formatDays(board.load_spent)}</strong></div>
+          <div className="stat"><span>% consommé</span><LoadRatio value={board.load_ratio} /></div>
+          {/* DEP-28 : planning au-delà de la fin prévue */}
+          {board.planning_end && (
+            <div className="stat"><span>Fin du planning</span>
+              <strong style={board.end_date && board.planning_end > board.end_date ? { color: "var(--danger)" } : undefined}>
+                {formatDate(board.planning_end)}
+              </strong>
+            </div>
+          )}
+          {board.planning_end && board.end_date && board.planning_end > board.end_date && (
+            <p className="warning-line">⚠ Le planning dépasse la fin prévue du projet ({formatDate(board.end_date)}).</p>
+          )}
         </div>
         <div className="spacer" />
         <PortfolioBlock board={board} />
