@@ -27,8 +27,11 @@ def setup_board(make_user, login):
 def test_board_defaults_and_item_values(make_user, login):
     """Spec : TAB-02, TAB-31"""
     c, ws, board, users = setup_board(make_user, login)
+    # DEP-04 : la colonne « Date » simple reste disponible
+    c.post(f"/api/boards/{board['id']}/columns", json={"title": "Livraison", "type": "date"})
+    board = c.get(f"/api/boards/{board['id']}").json()
     cols = {col["type"]: col for col in board["columns"]}
-    assert set(cols) == {"status", "person", "date"}
+    assert {"status", "person", "date", "timeline", "dependency"} <= set(cols)
     group_id = board["groups"][0]["id"]
     m = login("member@ex.fr")
     item = m.post(
@@ -63,7 +66,9 @@ def test_invalid_values_rejected(make_user, login):
     bad = [
         {str(cols["status"]["id"]): "inconnu"},
         {str(cols["person"]["id"]): users["outsider"].id},  # pas membre de l'espace
-        {str(cols["date"]["id"]): "31/12/2027"},
+        {str(cols["timeline"]["id"]): "31/12/2027"},
+        {str(cols["timeline"]["id"]): {"start": "2027-12-31"}},
+        {str(cols["dependency"]["id"]): [999999]},
         {"999999": "x"},
     ]
     for values in bad:

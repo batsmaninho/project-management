@@ -8,9 +8,11 @@ import { useBoardActions } from "./board/actions";
 import { isDone } from "./board/cells";
 import KanbanView from "./board/KanbanView";
 import ProjectSheet from "./board/ProjectSheet";
+import GanttView from "./board/GanttView";
+import ImpactDialog from "./board/ImpactDialog";
 import TableView from "./board/TableView";
 
-type Tab = "table" | "kanban" | "sheet";
+type Tab = "table" | "kanban" | "gantt" | "sheet";
 
 export default function BoardPage() {
   const id = Number(useParams().id);
@@ -25,15 +27,18 @@ export default function BoardPage() {
   const b = board.data;
   const stats = useMemo(() => {
     if (!b) return { progress: 0, overdue: 0, late: false };
+    // SUB-06 : tâches seulement ; DEP-05 : fin de chronologie
+    const tasks = b.items.filter((i) => i.parent_id == null);
     const dateCols = b.columns.filter((c) => c.type === "date").map((c) => String(c.id));
+    const tlCols = b.columns.filter((c) => c.type === "timeline").map((c) => String(c.id));
     const today = todayIso();
-    const done = b.items.filter((i) => isDone(b, i)).length;
-    const overdue = b.items.filter((i) => !isDone(b, i) && dateCols.some((k) => {
-      const v = i.values[k];
-      return typeof v === "string" && v < today;
-    })).length;
+    const done = tasks.filter((i) => isDone(b, i)).length;
+    const overdue = tasks.filter((i) => !isDone(b, i) && [
+      ...dateCols.map((k) => i.values[k]),
+      ...tlCols.map((k) => (i.values[k] as { end?: string } | undefined)?.end),
+    ].some((v) => typeof v === "string" && v < today)).length;
     return {
-      progress: b.phase === "done" && !b.items.length ? 1 : b.items.length ? done / b.items.length : 0,
+      progress: b.phase === "done" && !tasks.length ? 1 : tasks.length ? done / tasks.length : 0,
       overdue,
       late: !!b.end_date && b.end_date < today && b.phase !== "done",
     };
@@ -44,9 +49,12 @@ export default function BoardPage() {
 
   const readOnly = b.role === "viewer";
   const manager = b.members.find((m) => m.id === b.manager_id);
-  const items = search.trim()
-    ? b.items.filter((i) => i.name.toLowerCase().includes(search.trim().toLowerCase()))
-    : b.items;
+  // SUB-22 : la recherche trouve aussi les sous-éléments ; leur tâche s'affiche dépliée
+  const q = search.trim().toLowerCase();
+  const matches = q ? b.items.filter((i) => i.name.toLowerCase().includes(q)) : b.items;
+  const forceOpen = new Set(q ? matches.filter((i) => i.parent_id != null).map((i) => i.parent_id!) : []);
+  const items = q ? b.items.filter((i) => matches.includes(i) || forceOpen.has(i.id)) : b.items;
+  const tasks = items.filter((i) => i.parent_id == null);
 
   function addItem() {
     const group = b!.groups[0];
@@ -90,6 +98,7 @@ export default function BoardPage() {
       <div className="tabs">
         <button className={tab === "table" ? "active" : ""} onClick={() => setTab("table")}>Tableau</button>
         <button className={tab === "kanban" ? "active" : ""} onClick={() => setTab("kanban")}>Kanban</button>
+        <button className={tab === "gantt" ? "active" : ""} onClick={() => setTab("gantt")}>Gantt</button>
         <button className={tab === "sheet" ? "active" : ""} onClick={() => setTab("sheet")}>Fiche projet</button>
       </div>
 
@@ -102,8 +111,12 @@ export default function BoardPage() {
         </div>
       )}
 
-      {tab === "table" && <TableView board={b} items={items} actions={actions} readOnly={readOnly} />}
-      {tab === "kanban" && <KanbanView board={b} items={items} actions={actions} readOnly={readOnly} />}
+      {tab === "table" && <TableView board={b} items={items} actions={actions} readOnly={readOnly} forceOpen={forceOpen} />}
+      {tab === "kanban" && <KanbanView board={b} items={tasks} actions={actions} readOnly={readOnly} />}
+      {tab === "gantt" && <GanttView board={b} items={items} actions={actions} readOnly={readOnly} />}
+      {actions.impact && (
+        <ImpactDialog board={b} pending={actions.impact} onApply={actions.applyImpact} onCancel={actions.cancelImpact} />
+      )}
       {tab === "sheet" && <ProjectSheet board={b} actions={actions} readOnly={readOnly} stats={stats} />}
     </div>
   );

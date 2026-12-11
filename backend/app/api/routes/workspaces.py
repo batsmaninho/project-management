@@ -179,7 +179,12 @@ def create_board_with_defaults(db: Session, workspace_id: int, name: str, descri
     board.columns = [
         BoardColumn(title="Statut", type="status", settings=default_settings("status"), position=1),
         BoardColumn(title="Responsable", type="person", settings={}, position=2),
-        BoardColumn(title="Échéance", type="date", settings={}, position=3),
+        # DEP-02 : chronologie (début / fin) à la place de l'échéance
+        BoardColumn(title="Chronologie", type="timeline", settings={}, position=3, width=200),
+        # CHG-01 : charge en jours-homme
+        BoardColumn(title="Charge prévue", type="number", settings={"role": "load_planned", "unit": "j"}, position=4, width=120),
+        BoardColumn(title="Charge consommée", type="number", settings={"role": "load_spent", "unit": "j"}, position=5, width=140),
+        BoardColumn(title="Dépend de", type="dependency", settings={}, position=6, width=180),  # DEP-20
     ]
     board.groups = [Group(title="Nouveau groupe", color="#579bfc", position=1)]
     db.add(board)

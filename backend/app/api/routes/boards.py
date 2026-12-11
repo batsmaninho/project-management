@@ -25,9 +25,12 @@ from app.api.schemas import (
     ItemUpdate,
     ProjectFields,
 )
-from app.core.columns import InvalidValue, default_settings, normalize_value
+from datetime import date
+
+from app.core import planning
+from app.core.columns import LOAD_ROLES, InvalidValue, default_settings, normalize_value
 from app.core.database import get_db
-from app.core.projects import portfolio_info
+from app.core.projects import load_column_ids, load_totals, portfolio_info
 from app.core.models import (
     ROLE_MEMBER,
     ROLE_OWNER,
@@ -87,7 +90,7 @@ def _clean_values(
         column = columns.get(str(key))
         if column is None:
             raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, f"Colonne inconnue : {key}")
-        if value is None or value == "":
+        if value is None or value == "" or value == []:
             result.pop(str(key), None)
             continue
         try:
@@ -117,6 +120,9 @@ def get_board(board_id: int, user: User = Depends(get_current_user), db: Session
         groups=board.groups,
         items=board.items,
         members=_member_users(db, board.workspace_id),
+        **load_totals(board),
+        planning_end=planning.planning_end(board, {i.id: i.values for i in board.items}),
+        planning_version=planning.planning_version(board),
     )
 
 
@@ -181,6 +187,10 @@ def create_column(
     db: Session = Depends(get_db),
 ):
     board = get_board_checked(db, user, board_id, ROLE_MEMBER)
+    if body.type == "dependency" and planning.dependency_column(board) is not None:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, "Le tableau a déjà une colonne « Dépend de »"
+        )
     settings = default_settings(body.type)
     if body.type == "status" and body.labels:
         settings = {"labels": [label.model_dump() for label in body.labels]}
@@ -232,6 +242,10 @@ def update_column(
 @router.delete("/columns/{column_id}", status_code=204)
 def delete_column(column_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     column, board = _get_child(db, BoardColumn, column_id, user, ROLE_MEMBER)
+    if column.settings.get("role") in LOAD_ROLES:  # CHG-04
+        raise HTTPException(
+            status.HTTP_400_BAD_REQUEST, "Les colonnes de charge ne peuvent pas être supprimées"
+        )
     key = str(column.id)
     for item in board.items:
         if key in item.values:
@@ -287,6 +301,7 @@ def delete_group(group_id: int, user: User = Depends(get_current_user), db: Sess
     if len(board.groups) <= 1:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Un tableau doit garder au moins un groupe")
     audit(db, user, "delete", "group", group.id, board.workspace_id, title=group.title)
+    _drop_dependencies_to(board, {i.id for i in board.items if i.group_id == group.id})
     db.delete(group)
     db.commit()
 
@@ -299,6 +314,63 @@ def _check_group(board: Board, group_id: int) -> None:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Groupe inconnu pour ce tableau")
 
 
+def _unprocessable(message: str) -> HTTPException:
+    return HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, message)
+
+
+def _fr(iso: str) -> str:
+    return date.fromisoformat(iso).strftime("%d/%m/%Y")
+
+
+def _check_item_rules(
+    board: Board,
+    item_id: int | None,
+    parent_id: int | None,
+    is_milestone: bool,
+    has_children: bool,
+    values: dict[str, Any],
+    changed: set[str],
+) -> None:
+    """Règles propres aux sous-éléments, à la charge, aux jalons et aux dépendances."""
+    load_keys = set(load_column_ids(board).values())
+    if changed & load_keys and any(k in values for k in changed & load_keys):
+        if is_milestone:
+            raise _unprocessable("Un jalon n'a pas de charge")  # DEP-11
+        if has_children:  # CHG-10
+            raise _unprocessable("La charge d'une tâche avec sous-éléments est la somme de leurs charges")
+    tl = planning.timeline_column(board)
+    if is_milestone and tl is not None and (v := values.get(str(tl.id))) and v["start"] != v["end"]:
+        raise _unprocessable("Un jalon n'a qu'une date : début et fin identiques")  # DEP-10
+    dep = planning.dependency_column(board)
+    if dep is None or str(dep.id) not in changed or not values.get(str(dep.id)):
+        return
+    if parent_id is not None:
+        raise _unprocessable("Un sous-élément n'a pas de dépendances")  # DEP-22
+    targets = values[str(dep.id)]
+    tasks = {i.id for i in board.items if i.parent_id is None}
+    if item_id in targets:
+        raise _unprocessable("Un élément ne peut pas dépendre de lui-même")
+    if not set(targets) <= tasks:
+        raise _unprocessable("Dépend de : élément inconnu dans ce projet (tâches et jalons uniquement)")
+    graph = {i.id: list(i.values.get(str(dep.id)) or []) for i in board.items if i.parent_id is None}
+    graph[item_id if item_id is not None else -1] = targets
+    if planning.has_cycle(graph):
+        raise _unprocessable("Cette dépendance crée une boucle")  # DEP-23
+
+
+def _drop_dependencies_to(board: Board, removed: set[int]) -> None:
+    """DEP-29 : supprimer un élément retire les dépendances vers lui."""
+    dep = planning.dependency_column(board)
+    if dep is None or not removed:
+        return
+    key = str(dep.id)
+    for other in board.items:
+        targets = other.values.get(key)
+        if targets and set(targets) & removed:
+            kept = [t for t in targets if t not in removed]
+            other.values = {k: v for k, v in other.values.items() if k != key} | ({key: kept} if kept else {})
+
+
 @router.post("/boards/{board_id}/items", response_model=ItemOut, status_code=201)
 def create_item(
     board_id: int,
@@ -307,18 +379,40 @@ def create_item(
     db: Session = Depends(get_db),
 ):
     board = get_board_checked(db, user, board_id, ROLE_MEMBER)
-    _check_group(board, body.group_id)
+    group_id = body.group_id
+    if body.parent_id is not None:
+        parent = db.get(Item, body.parent_id)
+        if parent is None or parent.board_id != board.id:
+            raise _unprocessable("Tâche parente inconnue pour ce tableau")
+        if parent.parent_id is not None:
+            raise _unprocessable("Un sous-élément ne peut pas avoir de sous-éléments")  # SUB-02
+        if parent.is_milestone:
+            raise _unprocessable("Un jalon n'a pas de sous-éléments")  # DEP-11
+        if body.is_milestone:
+            raise _unprocessable("Un sous-élément ne peut pas être un jalon")
+        group_id = parent.group_id  # SUB-04 : le sous-élément suit sa tâche
+    _check_group(board, group_id)
+    values = _clean_values(db, board, body.values)
+    _check_item_rules(board, None, body.parent_id, body.is_milestone, False, values, set(values))
     item = Item(
         board_id=board.id,
-        group_id=body.group_id,
+        group_id=group_id,
+        parent_id=body.parent_id,
+        is_milestone=body.is_milestone,
         name=body.name,
-        values=_clean_values(db, board, body.values),
-        position=_next_position(db, Item, group_id=body.group_id),
+        values=values,
+        position=_next_position(db, Item, group_id=group_id),
         created_by_id=user.id,
     )
     db.add(item)
     db.flush()
-    audit(db, user, "create", "item", item.id, board.workspace_id, name=item.name)
+    db.refresh(board, ["items"])
+    if planning.propagate(board, {i.id: dict(i.values) for i in board.items}):
+        raise _unprocessable("Les dates de cet élément ne respectent pas ses dépendances")
+    audit(
+        db, user, "create", "item", item.id, board.workspace_id,
+        name=item.name, parent_id=item.parent_id, is_milestone=item.is_milestone,
+    )
     db.commit()
     return item
 
@@ -331,15 +425,86 @@ def update_item(
     db: Session = Depends(get_db),
 ):
     item, board = _get_child(db, Item, item_id, user, ROLE_MEMBER)
-    changes = body.model_dump(exclude_unset=True)
+    changes = body.model_dump(exclude_unset=True, exclude={"apply_shifts", "planning_version"})
+    children = [i for i in board.items if i.parent_id == item.id]
     if "group_id" in changes:
+        if item.parent_id is not None and changes["group_id"] != item.group_id:
+            raise _unprocessable("Un sous-élément reste dans le groupe de sa tâche")  # SUB-05
         _check_group(board, changes["group_id"])
+    is_milestone = item.is_milestone if changes.get("is_milestone") is None else changes["is_milestone"]
+    new_values = dict(item.values)
+    if is_milestone and not item.is_milestone:  # DEP-10, DEP-11 : passage en jalon
+        if item.parent_id is not None:
+            raise _unprocessable("Un sous-élément ne peut pas être un jalon")
+        if children:
+            raise _unprocessable("Une tâche avec sous-éléments ne peut pas devenir un jalon")
+        load_keys = set(load_column_ids(board).values())
+        new_values = {k: v for k, v in new_values.items() if k not in load_keys}
+        tl = planning.timeline_column(board)
+        if tl is not None and (v := new_values.get(str(tl.id))):
+            new_values[str(tl.id)] = {"start": v["end"], "end": v["end"]}
+    changed: set[str] = set()
     if changes.get("values") is not None:
-        item.values = _clean_values(db, board, changes["values"], item.values)
+        changed = {str(k) for k in changes["values"]}
+        new_values = _clean_values(db, board, changes["values"], new_values)
+    _check_item_rules(board, item.id, item.parent_id, is_milestone, bool(children), new_values, changed)
+
+    # Planning : contrôle des dépendances et report automatique (DEP-21, DEP-24, DEP-50 à DEP-56)
+    tl, dep = planning.timeline_column(board), planning.dependency_column(board)
+    shifts: dict[int, int] = {}
+    if (
+        tl is not None and dep is not None and item.parent_id is None
+        and (changed & {str(tl.id), str(dep.id)} or is_milestone != item.is_milestone)
+    ):
+        before = {i.id: dict(i.values) for i in board.items}
+        after = {**before, item.id: new_values}
+        tl_key, dep_key = str(tl.id), str(dep.id)
+        need = planning.required_start(item.id, after, tl_key, dep_key)
+        own = new_values.get(tl_key)
+        if tl_key in changed and dep_key not in changed and own and need and date.fromisoformat(own["start"]) < need:
+            raise _unprocessable(
+                f"« {item.name} » ne peut pas commencer avant le {need.strftime('%d/%m/%Y')} : "
+                "il dépend d'éléments qui finissent plus tard"
+            )
+        shifts = planning.propagate(board, after)
+        if shifts:
+            current_version = planning.planning_version(board)
+            if not body.apply_shifts or body.planning_version != current_version:
+                detail = planning.impact(board, item, before, after, shifts)
+                raise HTTPException(
+                    status.HTTP_409_CONFLICT,
+                    {
+                        "message": "Cette modification décale d'autres éléments : confirmation requise",
+                        "impact": detail,
+                    },
+                )
+            new_values = after[item.id]
+            by_id = {i.id: i for i in board.items}
+            for other_id, delta in shifts.items():
+                if other_id == item.id:
+                    continue
+                other = by_id[other_id]
+                old = other.values.get(tl_key)
+                other.values = after[other_id]
+                audit(
+                    db, user, "planning_shift", "item", other.id, board.workspace_id,
+                    name=other.name, cause_item_id=item.id, old=old, new=after[other_id][tl_key],
+                    delta_days=delta,
+                )
+
+    item.values = new_values
+    item.is_milestone = is_milestone
     for key in ("name", "group_id", "position"):
         if key in changes:
             setattr(item, key, changes[key])
-    audit(db, user, "update", "item", item.id, board.workspace_id, **body.model_dump(mode="json", exclude_unset=True))
+    if "group_id" in changes:  # SUB-04 : les sous-éléments suivent leur tâche
+        for child in children:
+            child.group_id = changes["group_id"]
+    audit(
+        db, user, "update", "item", item.id, board.workspace_id,
+        **body.model_dump(mode="json", exclude_unset=True, exclude={"apply_shifts", "planning_version"}),
+        **({"shifted_items": len(shifts)} if shifts else {}),
+    )
     db.commit()
     return item
 
@@ -347,7 +512,8 @@ def update_item(
 @router.delete("/items/{item_id}", status_code=204)
 def delete_item(item_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     item, board = _get_child(db, Item, item_id, user, ROLE_MEMBER)
-    audit(db, user, "delete", "item", item.id, board.workspace_id, name=item.name)
+    audit(db, user, "delete", "item", item.id, board.workspace_id, name=item.name, parent_id=item.parent_id)
+    _drop_dependencies_to(board, {item.id})
     db.delete(item)
     db.commit()
 
@@ -355,7 +521,7 @@ def delete_item(item_id: int, user: User = Depends(get_current_user), db: Sessio
 # ─── Export Excel ───────────────────────────────────────────────────────────
 
 
-def _display(column: BoardColumn, value: Any, users: dict[int, str]) -> Any:
+def _display(column: BoardColumn, value: Any, users: dict[int, str], names: dict[int, str]) -> Any:
     if value is None:
         return ""
     if column.type == "status":
@@ -363,6 +529,10 @@ def _display(column: BoardColumn, value: Any, users: dict[int, str]) -> Any:
         return labels.get(value, "")
     if column.type == "person":
         return users.get(value, "")
+    if column.type == "timeline":
+        return f"{_fr(value['start'])} → {_fr(value['end'])}"
+    if column.type == "dependency":
+        return ", ".join(names.get(v, "") for v in value)
     return value
 
 
@@ -386,11 +556,17 @@ def export_board(board_id: int, user: User = Depends(get_current_user), db: Sess
         cell.font = Font(bold=True, color="FFFFFF")
         cell.fill = PatternFill("solid", fgColor="323338")
     groups = {g.id: g for g in board.groups}
-    items = sorted(board.items, key=lambda i: (groups[i.group_id].position, i.position))
-    for item in items:
-        row = [groups[item.group_id].title, item.name]
-        row += [_display(c, item.values.get(str(c.id)), users) for c in board.columns]
-        ws.append([_safe_cell(v) for v in row])
+    names = {i.id: i.name for i in board.items}
+    tasks = sorted(
+        (i for i in board.items if i.parent_id is None), key=lambda i: (groups[i.group_id].position, i.position)
+    )
+    for task in tasks:  # SUB-24 : sous-éléments sous leur tâche
+        subs = sorted((i for i in board.items if i.parent_id == task.id), key=lambda i: i.position)
+        for item in [task, *subs]:
+            label = ("↳ " if item.parent_id else "") + ("◆ " if item.is_milestone else "") + item.name
+            row = [groups[item.group_id].title, label]
+            row += [_display(c, item.values.get(str(c.id)), users, names) for c in board.columns]
+            ws.append([_safe_cell(v) for v in row])
     for idx, _ in enumerate(header, start=1):
         ws.column_dimensions[ws.cell(1, idx).column_letter].width = 22
     buf = io.BytesIO()

@@ -220,6 +220,11 @@ class Item(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     board_id: Mapped[int] = mapped_column(ForeignKey("boards.id", ondelete="CASCADE"), index=True)
     group_id: Mapped[int] = mapped_column(ForeignKey("groups.id", ondelete="CASCADE"), index=True)
+    # Sous-élément (SUB-01) : un seul niveau, la tâche parente a parent_id nul
+    parent_id: Mapped[int | None] = mapped_column(
+        ForeignKey("items.id", ondelete="CASCADE"), index=True
+    )
+    is_milestone: Mapped[bool] = mapped_column(Boolean, default=False)  # DEP-10
     name: Mapped[str] = mapped_column(String(500))
     values: Mapped[dict] = mapped_column(JSONB, default=dict)
     position: Mapped[float] = mapped_column(Float, default=0)
