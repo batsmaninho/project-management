@@ -2,8 +2,8 @@
 
 from datetime import date
 
-from app.core.columns import done_label_ids
-from app.core.models import Board
+from app.core.columns import LOAD_ROLES, ROLE_LOAD_PLANNED, ROLE_LOAD_SPENT, done_label_ids
+from app.core.models import Board, Item
 
 # axe -> (champ du chef de projet, champ de surcharge du portefeuille)
 WEATHER_AXES = {
@@ -40,20 +40,55 @@ def portfolio_info(board: Board) -> dict:
     }
 
 
+def load_column_ids(board: Board) -> dict[str, str]:
+    """{rôle de charge: identifiant de colonne} (CHG-01)."""
+    return {
+        c.settings["role"]: str(c.id)
+        for c in board.columns
+        if c.type == "number" and c.settings.get("role") in LOAD_ROLES
+    }
+
+
+def task_load(item: Item, children: list[Item], key: str) -> float:
+    """CHG-10, CHG-11 : une tâche avec sous-éléments vaut la somme de leurs charges."""
+    if children:
+        return sum(float(c.values.get(key) or 0) for c in children)
+    return float(item.values.get(key) or 0)
+
+
+def load_totals(board: Board) -> dict:
+    """CHG-20 : charge prévue, consommée et % consommé du projet."""
+    cols = load_column_ids(board)
+    children: dict[int, list[Item]] = {}
+    for i in board.items:
+        if i.parent_id is not None:
+            children.setdefault(i.parent_id, []).append(i)
+    tasks = [i for i in board.items if i.parent_id is None and not i.is_milestone]
+    totals = {}
+    for role, field in ((ROLE_LOAD_PLANNED, "load_planned"), (ROLE_LOAD_SPENT, "load_spent")):
+        key = cols.get(role)
+        totals[field] = round(sum(task_load(t, children.get(t.id, []), key) for t in tasks), 2) if key else 0.0
+    planned = totals["load_planned"]
+    totals["load_ratio"] = round(totals["load_spent"] / planned, 4) if planned else None
+    return totals
+
+
 def project_indicators(board: Board, today: date) -> dict:
-    """PORT-10 à PORT-12."""
+    """PORT-10 à PORT-12, SUB-06 (tâches seulement), DEP-05 (fin de chronologie), CHG-20."""
     status_col = next((c for c in board.columns if c.type == "status"), None)
     date_cols = [str(c.id) for c in board.columns if c.type == "date"]
+    timeline_cols = [str(c.id) for c in board.columns if c.type == "timeline"]
     done_ids = done_label_ids(status_col.settings) if status_col else set()
     key = str(status_col.id) if status_col else None
-    total = len(board.items)
+    tasks = [i for i in board.items if i.parent_id is None]
+    total = len(tasks)
     done = overdue = 0
-    for item in board.items:
+    for item in tasks:
         is_done = key is not None and item.values.get(key) in done_ids
         done += is_done
-        if not is_done and any(
-            (v := item.values.get(k)) and v < today.isoformat() for k in date_cols
-        ):
+        dates = [item.values.get(k) for k in date_cols]
+        dates += [(item.values.get(k) or {}).get("end") for k in timeline_cols]
+        if not is_done and any(v and v < today.isoformat() for v in dates):
             overdue += 1
     finished = board.phase == "done"
     return {
@@ -62,4 +97,5 @@ def project_indicators(board: Board, today: date) -> dict:
         "items_overdue": overdue,
         "progress": 1.0 if finished and total == 0 else (done / total if total else 0.0),
         "late": bool(board.end_date and board.end_date < today and not finished),
+        **load_totals(board),
     }

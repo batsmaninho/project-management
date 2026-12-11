@@ -9,7 +9,7 @@ Role = Literal["owner", "member", "viewer"]
 Phase = Literal["idea", "framing", "execution", "closing", "done", "on_hold"]
 Health = Literal["green", "amber", "red"]
 Priority = Literal["low", "medium", "high", "critical"]
-ColumnType = Literal["text", "status", "person", "date", "number"]
+ColumnType = Literal["text", "status", "person", "date", "number", "timeline", "dependency"]
 
 
 class ORM(BaseModel):
@@ -103,6 +103,8 @@ class GroupOut(ORM):
 class ItemOut(ORM):
     id: int
     group_id: int
+    parent_id: int | None
+    is_milestone: bool
     name: str
     values: dict[str, Any]
     position: float
@@ -157,6 +159,11 @@ class BoardOut(ProjectFields, PortfolioInfo):
     groups: list[GroupOut]
     items: list[ItemOut]
     members: list[UserBrief]
+    load_planned: float  # CHG-20
+    load_spent: float
+    load_ratio: float | None
+    planning_end: str | None  # DEP-28 : dernière date de fin des éléments
+    planning_version: str  # DEP-56
 
 
 class BoardCreate(BaseModel):
@@ -231,6 +238,9 @@ class PortfolioProject(ProjectFields, PortfolioInfo):
     items_overdue: int
     progress: float  # 0 à 1
     late: bool  # date de fin dépassée sans être terminé
+    load_planned: float  # CHG-20, en jours-homme
+    load_spent: float
+    load_ratio: float | None
 
 
 class PortfolioOut(PortfolioSummary):
@@ -291,6 +301,8 @@ class GroupUpdate(BaseModel):
 
 class ItemCreate(BaseModel):
     group_id: int
+    parent_id: int | None = None  # SUB-01 : crée un sous-élément de cette tâche
+    is_milestone: bool = False
     name: str = Field(min_length=1, max_length=500)
     values: dict[str, Any] = {}
 
@@ -301,6 +313,10 @@ class ItemUpdate(BaseModel):
     position: float | None = None
     # Mise à jour partielle : seules les colonnes fournies changent ; null efface
     values: dict[str, Any] | None = None
+    is_milestone: bool | None = None
+    # DEP-55, DEP-56 : confirmation des reports automatiques vus dans la fenêtre d'impact
+    apply_shifts: bool = False
+    planning_version: str | None = None
 
 
 class AuditOut(ORM):

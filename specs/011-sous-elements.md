@@ -1,6 +1,6 @@
 # 011 — Sous-éléments des tâches
 
-Statut : **Brouillon**
+Statut : **Validée**
 
 Complète la spec 003 (éléments) et la spec 010 (interface). Décisions du 11/12/2026 :
 mêmes colonnes que le tableau, un seul niveau, non comptés dans l'avancement du projet.

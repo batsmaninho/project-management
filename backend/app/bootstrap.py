@@ -111,7 +111,7 @@ def seed_demo(db: Session) -> None:
         other.portfolio_id = pf.id
         other.portfolio_status = LINK_PENDING if health == "red" else LINK_APPROVED
         other.criticality = 3
-    status_col, person_col, date_col = board.columns
+    status_col, person_col, tl_col, planned_col, spent_col, dep_col = board.columns
     board.groups[0].title = "Cadrage"
     from app.core.models import Group
 
@@ -119,31 +119,47 @@ def seed_demo(db: Session) -> None:
     g3 = Group(board_id=board.id, title="Formation & bascule", color="#00c875", position=3)
     db.add_all([g2, g3])
     db.flush()
+    # (groupe, nom, statut, personne, début, fin, prévu, consommé, dépend de [index], jalon)
     rows = [
-        (board.groups[0], "Recueil des besoins métiers", "done", people[1], "2027-01-15"),
-        (board.groups[0], "Choix de l'intégrateur", "done", people[0], "2027-01-31"),
-        (board.groups[0], "Validation budget COMEX", "doing", people[0], "2027-02-10"),
-        (g2, "Paramétrage module achats", "doing", people[2], "2027-03-15"),
-        (g2, "Reprise des données fournisseurs", "stuck", people[3], "2027-03-01"),
-        (g2, "Interfaces avec la paie", "todo", people[2], "2027-04-01"),
-        (g3, "Plan de formation", "todo", people[3], "2027-04-15"),
-        (g3, "Recette utilisateurs", "todo", people[1], "2027-05-10"),
+        (board.groups[0], "Recueil des besoins métiers", "done", people[1], "2027-01-04", "2027-01-15", 10, 11, [], False),
+        (board.groups[0], "Choix de l'intégrateur", "done", people[0], "2027-01-18", "2027-01-31", 6, 5, [0], False),
+        (board.groups[0], "Validation budget COMEX", "doing", people[0], "2027-02-10", "2027-02-10", None, None, [1], True),
+        (g2, "Paramétrage module achats", "doing", people[2], "2027-02-11", "2027-03-15", 25, 12, [2], False),
+        (g2, "Reprise des données fournisseurs", "stuck", people[3], "2027-02-11", "2027-03-01", 15, 14, [2], False),
+        (g2, "Interfaces avec la paie", "todo", people[2], "2027-03-16", "2027-04-01", 12, 0, [3], False),
+        (g3, "Plan de formation", "todo", people[3], "2027-04-02", "2027-04-15", 8, 0, [5], False),
+        (g3, "Recette utilisateurs", "todo", people[1], "2027-04-16", "2027-05-10", 20, 0, [4, 6], False),
+        (g3, "Bascule en production", "todo", people[0], "2027-05-11", "2027-05-11", None, None, [7], True),
     ]
-    for pos, (group, name, st, person, due) in enumerate(rows, start=1):
-        db.add(
-            Item(
-                board_id=board.id,
-                group_id=group.id,
-                name=name,
-                position=pos,
-                created_by_id=admin.id,
-                values={
-                    str(status_col.id): st,
-                    str(person_col.id): person.id,
-                    str(date_col.id): due,
-                },
-            )
+    created: list[Item] = []
+    for pos, (group, name, st, person, start, end, planned, spent, deps, milestone) in enumerate(rows, start=1):
+        values = {
+            str(status_col.id): st,
+            str(person_col.id): person.id,
+            str(tl_col.id): {"start": start, "end": end},
+        }
+        if planned is not None:
+            values[str(planned_col.id)], values[str(spent_col.id)] = planned, spent
+        if deps:
+            values[str(dep_col.id)] = [created[d].id for d in deps]
+        item = Item(
+            board_id=board.id, group_id=group.id, name=name, position=pos,
+            created_by_id=admin.id, values=values, is_milestone=milestone,
         )
+        db.add(item)
+        db.flush()
+        created.append(item)
+    # Sous-éléments (spec 011) : leur charge remonte sur la tâche (CHG-10)
+    for pos, (name, st, planned, spent) in enumerate([
+        ("Fournisseurs actifs", "done", 6, 7),
+        ("Fournisseurs inactifs", "stuck", 5, 7),
+        ("Contrôle qualité des données", "todo", 4, 0),
+    ], start=1):
+        db.add(Item(
+            board_id=board.id, group_id=g2.id, parent_id=created[4].id, name=name, position=pos,
+            created_by_id=admin.id,
+            values={str(status_col.id): st, str(planned_col.id): planned, str(spent_col.id): spent},
+        ))
     db.commit()
     log.info("Données de démonstration créées")
 

@@ -1,7 +1,13 @@
 """Règles des colonnes typées : réglages par défaut et validation des valeurs."""
 
 from datetime import date
+from decimal import Decimal
 from typing import Any
+
+# Rôles particuliers de colonnes (réglage « role ») : colonnes de charge (spec 012)
+ROLE_LOAD_PLANNED = "load_planned"
+ROLE_LOAD_SPENT = "load_spent"
+LOAD_ROLES = (ROLE_LOAD_PLANNED, ROLE_LOAD_SPENT)
 
 DEFAULT_STATUS_LABELS = [
     {"id": "todo", "label": "À faire", "color": "#c4c4c4"},
@@ -37,7 +43,25 @@ def normalize_value(
     if column_type == "number":
         if isinstance(value, bool) or not isinstance(value, (int, float)):
             raise InvalidValue("Nombre attendu")
+        if settings.get("role") in LOAD_ROLES:  # CHG-03
+            if value < 0 or Decimal(str(value)).as_tuple().exponent < -2:
+                raise InvalidValue("Charge en jours : nombre positif, deux décimales au plus")
         return value
+    if column_type == "timeline":  # DEP-01
+        if not isinstance(value, dict):
+            raise InvalidValue("Dates de début et de fin attendues")
+        try:
+            start = date.fromisoformat(value.get("start"))
+            end = date.fromisoformat(value.get("end"))
+        except (TypeError, ValueError):
+            raise InvalidValue("Dates de début et de fin attendues au format AAAA-MM-JJ") from None
+        if start > end:
+            raise InvalidValue("La date de début doit précéder la date de fin")
+        return {"start": start.isoformat(), "end": end.isoformat()}
+    if column_type == "dependency":  # DEP-20 (contrôles liés au tableau dans les routes)
+        if not isinstance(value, list) or any(isinstance(v, bool) or not isinstance(v, int) for v in value):
+            raise InvalidValue("Liste d'éléments attendue")
+        return sorted(set(value))
     if column_type == "date":
         try:
             return date.fromisoformat(value).isoformat()
