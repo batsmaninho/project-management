@@ -13,6 +13,7 @@ services:
       retries: 10
 
   app:
+    image: project-app
     build:
       context: .
       dockerfile: backend/Dockerfile

@@ -7,7 +7,7 @@ Identité visuelle propre à l'outil (nom, couleurs, logo à définir), pas de c
 
 ## Structure générale
 
-- UI-01 : Barre latérale gauche : logo, **Portefeuille**, liste des espaces avec leurs projets, bouton « + Espace », lien **Administration** (administrateurs seulement), utilisateur connecté et déconnexion.
+- UI-01 : Barre latérale gauche : logo, **Portefeuilles**, liste des espaces avec leurs projets, bouton « + Espace », lien **Administration** (administrateurs seulement), utilisateur connecté et déconnexion.
 - UI-02 : Sur téléphone, la barre latérale devient un menu repliable ; toutes les pages restent utilisables.
 - UI-03 : Interface en français, dates au format JJ/MM/AAAA.
 
@@ -43,13 +43,14 @@ Identité visuelle propre à l'outil (nom, couleurs, logo à définir), pas de c
 - UI-50 : Formulaire des champs de la spec 004 ; enregistrement explicite.
 - UI-51 : Rappel des indicateurs calculés (avancement, éléments en retard).
 
-## Portefeuille
+## Portefeuilles
 
-- UI-60 : Indicateurs en haut : nombre de projets, projets en retard, météo rouge / orange, budget prévu et consommé.
-- UI-61 : Tableau des projets : espace, projet, chef de projet, phase, météo (pastille), priorité, dates, barre d'avancement, budget. Tri par colonne.
+- UI-60 : Page « Portefeuilles » : liste des portefeuilles dont l'utilisateur est membre (PORT-44).
+- UI-61 : Page d'un portefeuille : indicateurs, tableau des projets, frise chronologique (PORT-40 à PORT-42). Le contenu exact suit la spec [004](004-portefeuille.md).
 - UI-62 : Filtres : espace, phase, météo, chef de projet.
-- UI-63 : Frise chronologique (type Gantt simplifié) des projets selon leurs dates, colorée par météo.
-- UI-64 : Un clic sur un projet ouvre sa page.
+- UI-63 : Le gestionnaire traite les inscriptions proposées depuis cette page (PORT-43) et gère les membres.
+- UI-64 : Un clic sur un projet ouvre sa page si l'utilisateur y a accès, sinon sa fiche en lecture seule (PORT-36).
+- UI-65 : Depuis la fiche projet, bouton « Inscrire dans un portefeuille » (PORT-32).
 
 ## Espaces et administration
 
