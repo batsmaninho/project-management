@@ -1,0 +1,50 @@
+# Project
+
+Outil interne de gestion de projets pour ETI : tableaux façon Monday, vue Kanban,
+fiche projet avec météo, et **portefeuilles de projets par service**.
+
+Le développement suit la méthode **SDD** : les spécifications dans [`specs/`](specs/README.md) font foi.
+
+![Portefeuille](docs/captures/2-portefeuille.png)
+
+## Démarrer
+
+```bash
+cp .env.example .env      # puis adapter les valeurs
+docker compose up --build
+```
+
+Ouvrir http://localhost:8000 et se connecter avec `INITIAL_ADMIN_EMAIL` / `INITIAL_ADMIN_PASSWORD`.
+
+- `SEED_DEMO=true` crée au premier démarrage un espace, trois projets et un portefeuille de démonstration.
+- Phase exploratoire : après un changement de schéma, `docker compose down -v` repart d'une base vide.
+- Derrière un proxy d'entreprise ou un registre interne : voir les options en tête de `backend/Dockerfile`
+  (certificat via `--secret id=extra_ca`, images de base via `--build-arg NODE_IMAGE=… PYTHON_IMAGE=…`).
+
+## Développer
+
+```bash
+# API (port 8000) — nécessite PostgreSQL, voir DATABASE_URL
+cd backend && python -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
+.venv/bin/alembic upgrade head && .venv/bin/uvicorn app.main:app --reload
+
+# Interface (port 5173, relaie /api vers le port 8000)
+cd frontend && npm install && npm run dev
+```
+
+Tests de l'API : `cd backend && .venv/bin/pytest` (base PostgreSQL `app_test`).
+
+## Captures
+
+| | |
+|---|---|
+| ![Tableau](docs/captures/3-projet-tableau.png) | ![Kanban](docs/captures/4-projet-kanban.png) |
+| ![Fiche projet](docs/captures/5-fiche-projet.png) | ![Évaluation](docs/captures/6-evaluation.png) |
+
+## État
+
+| Partie | État |
+|---|---|
+| API : connexion locale, espaces, droits, tableaux, portefeuilles, météo, export, audit | ✅ |
+| Interface React v0 (spec 010) | ✅ |
+| Connexion Entra ID | ⏳ spec [001](specs/001-authentification.md) |

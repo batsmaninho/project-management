@@ -1,0 +1,76 @@
+# 010 — Interface utilisateur v0
+
+Statut : **Implémentée** (v0) — validée le 11/12/2026, le propriétaire a délégué la proposition
+(« en exploratoire, propose dans l'idée d'un Monday »). Elle sera affinée à l'usage.
+
+Ergonomie inspirée de Monday (que les utilisateurs connaissent), en plus léger.
+Identité visuelle propre à l'outil, pas de copie de Monday. Nom provisoire : « Project ».
+
+## Structure générale
+
+- UI-01 : Barre latérale gauche : nom de l'outil, **Portefeuilles** (liste), **Espaces** avec leurs projets, « + Espace », « + Projet » dans chaque espace, **Administration** (administrateurs), utilisateur connecté et déconnexion.
+- UI-02 : Sur téléphone, la barre latérale devient un menu repliable.
+- UI-03 : Interface en français, dates au format JJ/MM/AAAA.
+- UI-04 : Après connexion : premier portefeuille de l'utilisateur, sinon premier projet, sinon une page d'accueil qui invite à créer un espace.
+
+## Connexion
+
+- UI-10 : Page de connexion e-mail + mot de passe (mode local) ; bouton « Se connecter avec Microsoft » en mode Entra (quand il existera).
+- UI-11 : Pas de lien d'inscription.
+
+## Création d'un projet
+
+- UI-15 : Fenêtre « Nouveau projet » : nom, et portefeuille **facultatif** (liste des portefeuilles dont on est contributeur ou gestionnaire, plus « Aucun — projet local »).
+
+## Page projet
+
+- UI-20 : En-tête : nom du projet (modifiable en cliquant), pastilles de météo affichée (Globale, Coût, Délai, Ressources ; repère quand elle est surchargée par le portefeuille), portefeuille et état du rattachement, chef de projet, barre d'avancement.
+- UI-21 : Onglets : **Tableau**, **Kanban**, **Fiche projet**.
+- UI-22 : Barre d'outils : « + Nouvel élément », recherche par nom, export Excel.
+- UI-23 : Les lecteurs voient tout mais ne peuvent rien modifier (champs non éditables, boutons masqués).
+
+### Vue Tableau (façon Monday)
+
+- UI-30 : Groupes les uns sous les autres, avec leur couleur (bandeau à gauche), repliables, renommables ; « + Groupe » en bas.
+- UI-31 : Chaque ligne : nom de l'élément puis une cellule par colonne ; nombre d'éléments affiché à côté du titre du groupe.
+- UI-32 : Modification directe dans la cellule : texte, menu d'étiquettes colorées (statut, la cellule entière prend la couleur), choix d'un membre avec pastille d'initiales (personne), sélecteur de date (en rouge si dépassée et non terminé), nombre.
+- UI-33 : Ligne « + Ajouter un élément » en bas de chaque groupe.
+- UI-34 : Bouton « + » en fin d'en-tête pour ajouter une colonne (titre et type).
+- UI-35 : Menu de colonne : renommer, modifier les étiquettes (statut : libellé, couleur, « terminé »), supprimer.
+- UI-36 : Menu d'élément : supprimer, déplacer vers un autre groupe.
+
+### Vue Kanban
+
+- UI-40 : Une colonne par étiquette de la première colonne statut, plus « Sans statut ».
+- UI-41 : Glisser une carte d'une colonne à l'autre change son statut.
+- UI-42 : Une carte affiche : nom, groupe, responsable, échéance (en rouge si dépassée).
+
+### Fiche projet
+
+- UI-50 : Formulaire des champs de la spec 004 : description, chef de projet, commanditaire, phase, priorité, dates, budget prévu et consommé.
+- UI-51 : Bloc **Météo** : pour chaque axe, l'avis du chef de projet (modifiable) et, s'il existe, l'avis du portefeuille avec son commentaire.
+- UI-52 : Bloc **Portefeuille** : état du rattachement (aucun, en attente, approuvé, refusé + motif s'il existe). Le chef de projet peut rattacher, changer ou retirer.
+- UI-53 : Rappel des indicateurs calculés (avancement, éléments en retard, projet en retard) et de la criticité.
+
+## Portefeuilles
+
+- UI-60 : Page d'un portefeuille : en haut, indicateurs (projets, en retard, en rouge, budget prévu / consommé).
+- UI-61 : Tableau des projets : projet, espace, chef de projet, phase, criticité, météo affichée sur 4 axes, dates, avancement, budget. Tri par colonne ; filtres phase et météo.
+- UI-62 : Frise chronologique (Gantt simplifié) des projets datés, couleur de la météo globale affichée.
+- UI-63 : Gestionnaire : bloc « Demandes en attente » avec boutons Approuver / Refuser (motif facultatif).
+- UI-64 : Gestionnaire : un clic sur la météo ou la criticité d'un projet ouvre l'évaluation (surcharge par axe, commentaire, criticité).
+- UI-65 : Un clic sur le nom d'un projet ouvre sa page si l'utilisateur y a accès ; sinon il n'est pas cliquable.
+- UI-66 : Gestionnaire : fenêtre « Membres » du portefeuille (ajout par l'annuaire, rôle, retrait).
+
+## Espaces et administration
+
+- UI-70 : Fenêtre « Membres » d'un espace : liste, ajout par recherche dans l'annuaire, choix du rôle, retrait (propriétaires).
+- UI-71 : Page « Journal » de l'espace (propriétaires).
+- UI-72 : Page Administration : comptes (création, désactivation, réinitialisation du mot de passe, droits d'administration) et portefeuilles (création avec premier gestionnaire, suppression).
+
+## Plus tard (hors v0)
+
+- Réordonner groupes, colonnes et éléments par glisser-déposer ; redimensionner les colonnes.
+- Filtre par personne, vues enregistrées.
+- Mode sombre, identité visuelle définitive.
+- Rafraîchissement automatique / temps réel.
