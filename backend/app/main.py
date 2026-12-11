@@ -2,7 +2,7 @@ import logging
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import APIRouter, FastAPI
+from fastapi import APIRouter, FastAPI, Request
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
@@ -46,10 +46,14 @@ def create_app() -> FastAPI:
     if FRONTEND_DIST.is_dir():
         app.mount("/assets", StaticFiles(directory=FRONTEND_DIST / "assets"), name="assets")
 
-        @app.get("/{path:path}", include_in_schema=False)
-        def spa(path: str):
-            # Toute adresse hors /api renvoie l'application React
-            if path.startswith("api/"):
+        @app.api_route(
+            "/{path:path}",
+            methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
+            include_in_schema=False,
+        )
+        def spa(path: str, request: Request):
+            # Toute adresse hors /api renvoie l'application React (GET uniquement)
+            if path == "api" or path.startswith("api/") or request.method != "GET":
                 from fastapi import HTTPException
 
                 raise HTTPException(404)

@@ -3,7 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, LINK_LABEL, PHASE_LABEL, todayIso, type Board } from "../api";
 import { EditableText } from "../components/Editable";
-import { Avatar, Progress, WeatherDots } from "../components/ui";
+import { Avatar, Progress, useErrorToast, WeatherDots } from "../components/ui";
 import { useBoardActions } from "./board/actions";
 import { isDone } from "./board/cells";
 import KanbanView from "./board/KanbanView";
@@ -16,6 +16,7 @@ export default function BoardPage() {
   const id = Number(useParams().id);
   const navigate = useNavigate();
   const qc = useQueryClient();
+  const onError = useErrorToast();
   const board = useQuery({ queryKey: ["board", id], queryFn: () => api<Board>(`/boards/${id}`) });
   const actions = useBoardActions(id);
   const [tab, setTab] = useState<Tab>("table");
@@ -72,8 +73,15 @@ export default function BoardPage() {
         {!readOnly && (
           <button className="ghost danger" onClick={async () => {
             if (!confirm(`Supprimer définitivement le projet « ${b.name} » ?`)) return;
-            await api(`/boards/${b.id}`, { method: "DELETE" });
+            try {
+              await api(`/boards/${b.id}`, { method: "DELETE" });
+            } catch (e) {
+              onError(e);
+              return;
+            }
+            qc.removeQueries({ queryKey: ["board", b.id] });
             await qc.invalidateQueries({ queryKey: ["workspaces"] });
+            await qc.invalidateQueries({ queryKey: ["portfolio"] });
             navigate("/");
           }}>Supprimer le projet</button>
         )}

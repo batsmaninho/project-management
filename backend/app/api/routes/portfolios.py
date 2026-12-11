@@ -47,6 +47,14 @@ from app.core.projects import portfolio_info, project_indicators
 router = APIRouter(tags=["portfolios"])
 
 
+def _clear_portfolio(board: Board) -> None:
+    """Le projet redevient hors portefeuille : plus de surcharge ni de criticité orphelines."""
+    board.portfolio_id, board.portfolio_status, board.portfolio_note = None, None, ""
+    board.override_health = board.override_cost = None
+    board.override_time = board.override_resources = None
+    board.override_comment, board.criticality = "", None
+
+
 # ─── Rattachement (utilisé aussi à la création d'un projet) ────────────────
 
 
@@ -84,7 +92,7 @@ def link_board(
         )
     if body.portfolio_id is None:  # PORT-48 : retrait du portefeuille
         previous = board.portfolio_id
-        board.portfolio_id, board.portfolio_status, board.portfolio_note = None, None, ""
+        _clear_portfolio(board)
         db.flush()
         db.refresh(board, ["portfolio"])
         audit(db, user, "portfolio_leave", "board", board.id, board.workspace_id, previous_portfolio_id=previous)
@@ -109,6 +117,8 @@ def assess_board(
     if board is None or board.portfolio_id is None or portfolio_role(db, user, board.portfolio_id) is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Projet introuvable")
     check_portfolio(db, user, board.portfolio_id, PF_MANAGER)
+    if board.portfolio_status != LINK_APPROVED:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Seul un projet approuvé peut être évalué")
     changes = body.model_dump(exclude_unset=True)
     for key, value in changes.items():
         if key == "override_comment" and value is None:
@@ -175,7 +185,9 @@ def delete_portfolio(
     if pf is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Portefeuille introuvable")
     for board in pf.boards:  # PORT-30 : les projets sont détachés
-        board.portfolio_id, board.portfolio_status = None, None
+        _clear_portfolio(board)
+        audit(db, admin, "portfolio_detached", "board", board.id, board.workspace_id,
+              portfolio_id=pf.id, portfolio_name=pf.name)
     audit(db, admin, "delete", "portfolio", pf.id, name=pf.name)
     db.delete(pf)
     db.commit()

@@ -17,22 +17,32 @@ from app.core.settings import get_settings
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
-# Limite simple des tentatives de connexion : 10 par 5 minutes et par adresse IP.
+# Limite simple des échecs de connexion : 10 par 5 minutes et par compte (e-mail).
+# Clé par e-mail : derrière un proxy, tous les utilisateurs partagent la même adresse IP.
 _WINDOW_S, _MAX_ATTEMPTS = 300, 10
-_attempts: dict[str, deque] = defaultdict(deque)
+_failures: dict[str, deque] = defaultdict(deque)
 
 
-def _check_rate_limit(request: Request) -> None:
-    key = request.client.host if request.client else "?"
+def _recent_failures(key: str) -> deque:
     now = time.monotonic()
-    q = _attempts[key]
+    q = _failures[key]
     while q and now - q[0] > _WINDOW_S:
         q.popleft()
-    if len(q) >= _MAX_ATTEMPTS:
+    if not q:
+        _failures.pop(key, None)
+        return deque()
+    return q
+
+
+def _check_rate_limit(key: str) -> None:
+    if len(_recent_failures(key)) >= _MAX_ATTEMPTS:
         raise HTTPException(
             status.HTTP_429_TOO_MANY_REQUESTS, "Trop de tentatives, réessayez dans quelques minutes"
         )
-    q.append(now)
+
+
+def _record_failure(key: str) -> None:
+    _failures[key].append(time.monotonic())
 
 
 @router.get("/config")
@@ -46,9 +56,11 @@ def login(body: LoginIn, request: Request, response: Response, db: Session = Dep
     settings = get_settings()
     if settings.AUTH_MODE != "local":
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Connexion par mot de passe désactivée")
-    _check_rate_limit(request)
-    user = db.scalar(select(User).where(func.lower(User.email) == body.email.lower()))
+    key = body.email.lower()
+    _check_rate_limit(key)
+    user = db.scalar(select(User).where(func.lower(User.email) == key))
     if user is None or not user.is_active or not verify_password(body.password, user.password_hash):
+        _record_failure(key)
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "E-mail ou mot de passe incorrect")
     response.set_cookie(
         settings.COOKIE_NAME,

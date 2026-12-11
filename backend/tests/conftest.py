@@ -30,7 +30,7 @@ def _clean():
         conn.execute(text(f"TRUNCATE {tables} RESTART IDENTITY CASCADE"))
     from app.api.routes import auth
 
-    auth._attempts.clear()
+    auth._failures.clear()
 
 
 @pytest.fixture

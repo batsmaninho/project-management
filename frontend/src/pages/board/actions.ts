@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { api, type Board, type ColumnType, type Item, type StatusLabel } from "../../api";
 import { useErrorToast } from "../../components/ui";
@@ -21,6 +22,7 @@ export function useBoardActions(boardId: number): BoardActions {
   const qc = useQueryClient();
   const onError = useErrorToast();
   const key = ["board", boardId];
+  const pending = useRef(0);
 
   const refresh = async (sidebar = false) => {
     await qc.invalidateQueries({ queryKey: key });
@@ -44,7 +46,10 @@ export function useBoardActions(boardId: number): BoardActions {
     updateItem: (id, patch) => run(() => api(`/items/${id}`, { method: "PATCH", body: patch })),
     deleteItem: (id) => run(() => api(`/items/${id}`, { method: "DELETE" })),
     setValue: (item, columnId, value) => {
-      // Mise à jour optimiste de la cellule, corrigée par le rechargement
+      // Mise à jour optimiste de la cellule, corrigée par le rechargement.
+      // On annule un rechargement en cours pour qu'il n'écrase pas cette valeur,
+      // et on ne recharge qu'une fois toutes les modifications de cellules terminées.
+      void qc.cancelQueries({ queryKey: key });
       qc.setQueryData<Board>(key, (b) => b && {
         ...b,
         items: b.items.map((i) => i.id !== item.id ? i : {
@@ -53,7 +58,16 @@ export function useBoardActions(boardId: number): BoardActions {
             : { ...i.values, [String(columnId)]: value },
         }),
       });
-      void run(() => api(`/items/${item.id}`, { method: "PATCH", body: { values: { [String(columnId)]: value } } }));
+      pending.current += 1;
+      void (async () => {
+        try {
+          await api(`/items/${item.id}`, { method: "PATCH", body: { values: { [String(columnId)]: value } } });
+        } catch (e) {
+          onError(e);
+        }
+        pending.current -= 1;
+        if (pending.current === 0) await refresh();
+      })();
     },
   };
 }
