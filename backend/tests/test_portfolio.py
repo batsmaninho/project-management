@@ -59,8 +59,10 @@ def test_creation_requires_contributor_and_approval_flow(make_user, login):
     new = {"name": "Portail", "portfolio_id": pid}
     # pas contributeur du portefeuille : création refusée
     assert member.post(f"/api/workspaces/{ws['id']}/boards", json=new).status_code == 403
-    # portefeuille obligatoire
-    assert member.post(f"/api/workspaces/{ws['id']}/boards", json={"name": "x"}).status_code == 422
+    # PORT-32 : sans portefeuille, tout membre peut créer un projet local
+    local = member.post(f"/api/workspaces/{ws['id']}/boards", json={"name": "POC"})
+    assert local.status_code == 201
+    assert member.get(f"/api/boards/{local.json()['id']}").json()["portfolio_id"] is None
     c.put(f"/api/portfolios/{pid}/members", json={"user_id": users["member"].id, "role": "contributor"})
     created = member.post(f"/api/workspaces/{ws['id']}/boards", json=new)
     assert created.status_code == 201
@@ -72,11 +74,10 @@ def test_creation_requires_contributor_and_approval_flow(make_user, login):
     assert [p["id"] for p in pf["pending"]] == [bid]
     assert bid not in [p["id"] for p in pf["projects"]]
     assert member.get(f"/api/portfolios/{pid}").json()["pending"] == []
-    # refus : motif obligatoire, puis nouvelle demande
+    # refus (motif facultatif), puis nouvelle demande
     url = f"/api/portfolios/{pid}/projects/{bid}/decision"
-    assert member.post(url, json={"approve": False, "note": "non"}).status_code == 403
-    assert c.post(url, json={"approve": False}).status_code == 422
-    assert c.post(url, json={"approve": False, "note": "Hors périmètre"}).json()["portfolio_status"] == "rejected"
+    assert member.post(url, json={"approve": False}).status_code == 403
+    assert c.post(url, json={"approve": False}).json()["portfolio_status"] == "rejected"
     assert member.post(f"/api/boards/{bid}/portfolio", json={"portfolio_id": pid}).json()["portfolio_status"] == "pending"
     assert c.post(url, json={"approve": True}).json()["portfolio_status"] == "approved"
     # PORT-36 : un lecteur du portefeuille voit la fiche sans accès aux tâches
@@ -89,7 +90,7 @@ def test_creation_requires_contributor_and_approval_flow(make_user, login):
 
 
 def test_only_project_manager_requests_link(make_user, login):
-    """Spec : PORT-34, PORT-35, PORT-46"""
+    """Spec : PORT-34, PORT-35, PORT-46, PORT-48"""
     c, ws, board, users = setup_board(make_user, login)
     pid = board["_portfolio_id"]
     pf2 = login("admin@ex.fr").post(
@@ -108,6 +109,9 @@ def test_only_project_manager_requests_link(make_user, login):
     assert r["portfolio_id"] == pf2["id"] and r["portfolio_status"] == "pending"
     # PORT-35 / 46 : il a quitté l'ancien portefeuille
     assert c.get(f"/api/portfolios/{pid}").json()["projects"] == []
+    # PORT-48 : retrait, le projet redevient hors portefeuille
+    r = c.post(url, json={"portfolio_id": None}).json()
+    assert r["portfolio_id"] is None and r["portfolio_status"] is None
 
 
 def test_weather_override_and_criticality(make_user, login):

@@ -46,7 +46,7 @@ chacun Vert / Orange / Rouge.
 
 Un **portefeuille** est un objet à part entière, indépendant des espaces de travail :
 il a un nom, une description, un service de rattachement et ses propres membres.
-**Tout projet appartient à un seul portefeuille**, sous réserve de l'approbation de son gestionnaire.
+Un projet appartient à **au plus un** portefeuille, sous réserve de l'approbation de son gestionnaire. Un projet peut rester **hors portefeuille** (initiative locale, POC) : son chef de projet le pilote sans le partager.
 
 ### Rôles dans un portefeuille
 
@@ -64,14 +64,15 @@ il a un nom, une description, un service de rattachement et ses propres membres.
 
 ### Rattachement des projets
 
-- PORT-32 : **À la création d'un projet, le choix d'un portefeuille est obligatoire.** Il faut être contributeur ou gestionnaire d'au moins un portefeuille pour créer un projet ; on choisit parmi ceux-là.
-- PORT-33 : Le rattachement est **« en attente »** jusqu'à ce qu'un gestionnaire du portefeuille l'**approuve** ou le **refuse** (avec un motif). S'il est demandé par un gestionnaire de ce portefeuille, il est approuvé directement.
+- PORT-32 : À la création d'un projet, le choix d'un portefeuille est **facultatif** (décision du 11/12/2026, remplace l'obligation). Tout membre de l'espace peut créer un projet ; s'il choisit un portefeuille, ce doit être un portefeuille dont il est contributeur ou gestionnaire.
+- PORT-33 : Le rattachement est **« en attente »** jusqu'à ce qu'un gestionnaire du portefeuille l'**approuve** ou le **refuse** (motif facultatif). S'il est demandé par un gestionnaire de ce portefeuille, il est approuvé directement.
 - PORT-34 : **C'est le chef de projet qui fait la demande de rattachement** (à la création, ou ensuite depuis la fiche projet), vers un portefeuille dont il est contributeur ou gestionnaire.
-- PORT-35 : Un projet appartient à **un seul** portefeuille.
+- PORT-35 : Un projet appartient à **au plus un** portefeuille (0 ou 1).
+- PORT-48 : Le chef de projet peut retirer son projet de son portefeuille ; il redevient hors portefeuille.
 - PORT-39 : En attente ou après un refus, l'équipe travaille normalement sur le projet ; il n'apparaît pas dans les indicateurs du portefeuille.
 - PORT-45 : Après un refus, le chef de projet peut refaire une demande (même portefeuille ou autre).
 - PORT-46 : Changer de portefeuille : le projet quitte l'ancien immédiatement et attend l'approbation du nouveau. Météo, surcharges et criticité sont conservées.
-- PORT-47 : Les projets sans portefeuille (créés avant cette fonctionnalité) sont rattachés par leur chef de projet, selon PORT-34.
+- PORT-47 : Un projet hors portefeuille peut être rattaché à tout moment par son chef de projet, selon PORT-34.
 - PORT-36 : Les membres d'un portefeuille voient, pour chaque projet approuvé, la **fiche projet, la météo et les indicateurs** (lecture seule), **même s'ils ne sont pas membres de l'espace du projet**. Ils ne voient pas le détail des tâches, sauf s'ils sont aussi membres de l'espace.
 - PORT-38 : Les rattachements (demandé, approuvé, refusé, changé), les surcharges de météo et la criticité sont enregistrés dans le journal d'audit.
 

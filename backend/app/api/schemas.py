@@ -162,7 +162,7 @@ class BoardOut(ProjectFields, PortfolioInfo):
 class BoardCreate(BaseModel):
     name: str = Field(min_length=1, max_length=255)
     description: str = ""
-    portfolio_id: int  # obligatoire (PORT-32)
+    portfolio_id: int | None = None  # facultatif (PORT-32)
 
 
 class BoardUpdate(BaseModel):
@@ -239,7 +239,7 @@ class PortfolioOut(PortfolioSummary):
 
 
 class LinkRequest(BaseModel):
-    portfolio_id: int
+    portfolio_id: int | None  # null = retirer du portefeuille (PORT-48)
 
 
 class LinkDecision(BaseModel):

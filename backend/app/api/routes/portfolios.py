@@ -82,6 +82,14 @@ def link_board(
         raise HTTPException(
             status.HTTP_403_FORBIDDEN, "Seul le chef de projet peut demander le rattachement"
         )
+    if body.portfolio_id is None:  # PORT-48 : retrait du portefeuille
+        previous = board.portfolio_id
+        board.portfolio_id, board.portfolio_status, board.portfolio_note = None, None, ""
+        db.flush()
+        db.refresh(board, ["portfolio"])
+        audit(db, user, "portfolio_leave", "board", board.id, board.workspace_id, previous_portfolio_id=previous)
+        db.commit()
+        return portfolio_info(board)
     if board.portfolio_id == body.portfolio_id and board.portfolio_status != LINK_REJECTED:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Le projet est déjà rattaché à ce portefeuille")
     request_link(db, user, board, body.portfolio_id)
@@ -251,8 +259,6 @@ def decide_link(
     board = db.get(Board, board_id)
     if board is None or board.portfolio_id != portfolio_id or board.portfolio_status != LINK_PENDING:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Aucune demande en attente pour ce projet")
-    if not body.approve and not body.note.strip():
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Un motif de refus est obligatoire")
     board.portfolio_status = LINK_APPROVED if body.approve else LINK_REJECTED
     board.portfolio_note = "" if body.approve else body.note.strip()
     audit(db, user, "portfolio_decision", "board", board.id, board.workspace_id,
