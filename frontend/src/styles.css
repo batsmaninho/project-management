@@ -322,3 +322,4 @@ table.grid td:has(.popover), table.grid th:has(.popover) { z-index: 6; }
 table.grid td .cell.timeline .duration { margin-left: 8px; font-size: 11px; color: var(--muted); background: #eef1f8; border-radius: 8px; padding: 1px 6px; }
 table.grid td .cell.timeline .placeholder { color: #b5b8c6; font-size: 12.5px; }
 table.grid tr:hover td .cell.timeline .placeholder { color: var(--muted); }
+table.grid td .cell.timeline { white-space: nowrap; }

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { daysBetween, formatDate, formatDays, formatShortDate, todayIso, type Board, type Column, type Item, type Timeline } from "../../api";
+import { daysBetween, formatDate, formatDays, todayIso, type Board, type Column, type Item, type Timeline } from "../../api";
 import { Avatar, Popover } from "../../components/ui";
 import { isLoadColumn, itemLoad } from "./planning";
 
@@ -137,7 +137,7 @@ function TimelineCell({ board, item, value, readOnly, onChange }: {
   const days = value ? daysBetween(value.start, value.end) + 1 : 0;
   const label = !value ? (readOnly ? "" : <span className="placeholder">{milestone ? "◆ Date" : "Début → Fin"}</span>) : milestone
     ? `◆ ${formatDate(value.end)}`
-    : <>{formatShortDate(value.start)} → {formatShortDate(value.end)}<span className="duration">{days} j</span></>;
+    : <>{formatDate(value.start)} → {formatDate(value.end)}<span className="duration">{days} j</span></>;
   return (
     <div className="cell-wrap">
       <div className={`cell timeline${value ? " filled" : ""}${milestone ? " milestone-cell" : ""}${late ? " late" : ""}${readOnly ? " readonly" : ""}`}
