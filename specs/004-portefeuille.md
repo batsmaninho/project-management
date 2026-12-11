@@ -37,43 +37,64 @@ Il n'y a pas de vue « on voit tout » : on voit les portefeuilles auxquels on a
 
 Un **portefeuille** est un objet à part entière, indépendant des espaces de travail :
 il a un nom, une description, un service de rattachement et ses propres membres.
-Des projets (tableaux), venant de n'importe quel espace, **s'y inscrivent**.
+**Tout projet appartient à exactement un portefeuille**, sous réserve de l'approbation
+de son gestionnaire.
 
-### Rôles dans un portefeuille *(proposition)*
+### Rôles dans un portefeuille
 
-| Rôle | Voir le portefeuille | Inscrire ses projets | Valider / retirer des inscriptions, gérer les membres, modifier le portefeuille |
+| Rôle | Voir le portefeuille | Y rattacher des projets | Approuver / refuser, évaluer les projets, gérer les membres |
 |---|---|---|---|
 | Lecteur | ✅ | ❌ | ❌ |
 | Contributeur (ex. chefs de projet du service) | ✅ | ✅ | ❌ |
-| Gestionnaire (ex. responsable PMO du service) | ✅ | ✅ | ✅ |
+| Gestionnaire (responsable du portefeuille) | ✅ | ✅ | ✅ |
 
-### Exigences *(proposition)*
+### Gestion des portefeuilles
 
-- PORT-30 : Un administrateur de la plateforme crée un portefeuille et désigne son premier gestionnaire.
+- PORT-30 : Seul un administrateur de la plateforme crée (et supprime) un portefeuille, et désigne son premier gestionnaire. *(décision du 11/12/2026)*
 - PORT-31 : Le gestionnaire modifie le nom, la description et le service, gère les membres et leurs rôles. Un portefeuille garde toujours au moins un gestionnaire.
-- PORT-32 : Un contributeur ou gestionnaire **qui est aussi membre de l'espace du projet** peut demander l'inscription de ce projet dans le portefeuille.
-- PORT-33 : Une inscription demandée par un contributeur est **« proposée »** ; un gestionnaire l'**accepte** ou la **refuse**. Une inscription faite par un gestionnaire est acceptée directement.
-- PORT-34 : Un gestionnaire peut retirer un projet du portefeuille. Les membres du projet peuvent aussi le retirer.
-- PORT-35 : Un projet peut être inscrit dans **plusieurs** portefeuilles (ex. un projet transverse DSI + Achats).
-- PORT-36 : Les membres d'un portefeuille voient, pour chaque projet accepté, la **fiche projet et les indicateurs** (lecture seule), **même s'ils ne sont pas membres de l'espace du projet**. Ils ne voient pas le détail des tâches, sauf s'ils sont aussi membres de l'espace.
-- PORT-37 : Seuls les membres du portefeuille voient son existence et son contenu.
-- PORT-38 : Les inscriptions et leurs changements (proposée, acceptée, refusée, retirée) sont enregistrés dans le journal d'audit.
+- PORT-37 : Seuls les membres d'un portefeuille voient son existence et son contenu.
 
-### Vue d'un portefeuille *(proposition)*
+### Rattachement des projets
 
-- PORT-40 : Indicateurs en haut : nombre de projets, projets en retard, météo rouge / orange, budget prévu et consommé.
-- PORT-41 : Tableau des projets : projet, espace, chef de projet, phase, météo, priorité, dates, avancement, retards, budget. Tri et filtres.
-- PORT-42 : Frise chronologique des projets selon leurs dates, colorée par météo.
-- PORT-43 : Le gestionnaire voit en plus la liste des inscriptions « proposées » à traiter.
+- PORT-32 : **À la création d'un projet, le choix d'un portefeuille est obligatoire.** Le créateur choisit parmi les portefeuilles dont il est contributeur ou gestionnaire. *(décision du 11/12/2026)*
+- PORT-33 : Le rattachement est d'abord **« en attente d'approbation »**. Un gestionnaire du portefeuille l'**approuve** ou le **refuse** (avec un motif). S'il est fait par un gestionnaire du portefeuille, il est approuvé directement.
+- PORT-35 : **Un projet appartient à un seul portefeuille.** *(décision du 11/12/2026)*
+- PORT-39 : En attendant l'approbation, ou après un refus, l'équipe peut travailler normalement sur le projet ; il n'apparaît pas dans les indicateurs du portefeuille.
+- PORT-45 : Après un refus, un membre du projet peut le rattacher à un autre portefeuille (ou au même, avec une nouvelle demande).
+- PORT-46 : Changer un projet de portefeuille repasse par l'approbation du nouveau portefeuille.
+- PORT-36 : Les membres d'un portefeuille voient, pour chaque projet approuvé, la **fiche projet, l'évaluation et les indicateurs** (lecture seule), **même s'ils ne sont pas membres de l'espace du projet**. Ils ne voient pas le détail des tâches, sauf s'ils sont aussi membres de l'espace.
+- PORT-38 : Les rattachements et leurs changements (demandé, approuvé, refusé, changé de portefeuille) sont enregistrés dans le journal d'audit.
+
+### Évaluation par le portefeuille *(décision du 11/12/2026 — à enrichir plus tard)*
+
+Informations propres au portefeuille, renseignées **par ses gestionnaires** sur chaque projet :
+
+| Champ | Valeurs |
+|---|---|
+| Criticité | note de 1 (faible) à 5 (vitale) |
+| Santé — Coût | Vert, Orange, Rouge |
+| Santé — Délai | Vert, Orange, Rouge |
+| Santé — Ressources | Vert, Orange, Rouge |
+| Commentaire | texte libre |
+
+- PORT-50 : Seuls les gestionnaires du portefeuille modifient l'évaluation ; les autres membres du portefeuille et les membres du projet la consultent.
+- PORT-51 : L'évaluation est conservée si le projet change de portefeuille ? → *voir question ouverte*.
+
+### Vue d'un portefeuille
+
+- PORT-40 : Indicateurs en haut : nombre de projets, projets en retard, projets en rouge (sur au moins un axe de santé), budget prévu et consommé.
+- PORT-41 : Tableau des projets approuvés : projet, espace, chef de projet, phase, criticité, santé Coût / Délai / Ressources, météo du chef de projet, dates, avancement, retards, budget. Tri et filtres.
+- PORT-42 : Frise chronologique des projets selon leurs dates.
+- PORT-43 : Les gestionnaires voient en plus les demandes de rattachement en attente.
 - PORT-44 : La page « Portefeuilles » liste les portefeuilles dont l'utilisateur est membre.
 
 ## Questions ouvertes
 
-1. **Qui crée les portefeuilles** : uniquement les administrateurs de la plateforme (proposé), ou tout utilisateur ?
-2. **Validation des inscriptions** (PORT-33) : la garder, ou inscription directe par les contributeurs ?
-3. **Plusieurs portefeuilles par projet** (PORT-35) : oui, ou un seul portefeuille par projet ?
-4. **Champs propres au portefeuille** : le gestionnaire doit-il pouvoir ajouter des informations par projet, propres à son portefeuille (ex. rang d'arbitrage, enveloppe budgétaire, commentaire du comité) ?
-5. **Portefeuille parent** : faut-il une consolidation à un niveau supérieur (ex. portefeuille « Groupe » qui agrège ceux des services) ?
-6. Indicateurs supplémentaires : charge / ressources, jalons, risques, ROI ?
-7. Historique de la météo (évolution semaine par semaine) ?
+1. **Santé du portefeuille et météo du projet** : la fiche projet a déjà une « météo » globale tenue par le chef de projet. Proposition : on garde les deux (le chef de projet donne sa météo, le gestionnaire du portefeuille son évaluation Coût / Délai / Ressources). Ou bien le Coût / Délai / Ressources remplace la météo ?
+2. **Qui peut créer un projet** : proposition, il faut être contributeur ou gestionnaire d'au moins un portefeuille (sinon on ne peut en choisir aucun). Les autres utilisateurs travaillent dans les projets existants.
+3. **Changement de portefeuille** (PORT-51) : l'évaluation de l'ancien portefeuille est-elle effacée (proposition) ou conservée ?
+4. **Projets existants** créés avant les portefeuilles : un administrateur les rattache à la main (proposition).
+5. Portefeuille parent (consolidation groupe) ?
+6. Indicateurs supplémentaires : charge / ressources détaillées, jalons, risques, ROI ?
+7. Historique de la santé (évolution semaine par semaine) ?
 8. Export du portefeuille (Excel, PDF pour un comité) ?
