@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   api, AXES, AXIS_FIELD, AXIS_LABEL, HEALTH_COLOR, HEALTH_LABEL, LINK_LABEL, PHASE_LABEL, PRIORITY_LABEL,
@@ -26,7 +26,15 @@ export default function ProjectSheet({ board, actions, readOnly, stats }: {
 }) {
   const toast = useToast();
   const [draft, setDraft] = useState<Draft>(toDraft(board));
-  useEffect(() => setDraft(toDraft(board)), [board]);
+  const saved = useRef<{ id: number; draft: string }>({ id: board.id, draft: JSON.stringify(toDraft(board)) });
+  // Recharge le brouillon seulement si l'utilisateur n'a rien modifié (ou si l'on change de projet)
+  useEffect(() => {
+    const fresh = toDraft(board);
+    setDraft((current) =>
+      board.id !== saved.current.id || JSON.stringify(current) === saved.current.draft ? fresh : current,
+    );
+    saved.current = { id: board.id, draft: JSON.stringify(fresh) };
+  }, [board]);
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setDraft({ ...draft, [k]: v });
   const dirty = JSON.stringify(draft) !== JSON.stringify(toDraft(board));
   const num = (v: string) => (v === "" ? null : Number(v));

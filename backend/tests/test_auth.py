@@ -39,14 +39,14 @@ def test_no_self_signup_and_admin_only_user_creation(make_user, login):
     """Spec : AUTH-10, AUTH-13"""
     make_user("admin@ex.fr", superadmin=True)
     make_user("user@ex.fr")
-    body = {"email": "new@ex.fr", "name": "Nouveau", "password": "un-mot-de-passe-long"}
+    body = {"email": "new@ex.fr", "name": "Nouveau", "password": PASSWORD}
     assert TestClient(app).post("/api/admin/users", json=body).status_code == 401
     assert login("user@ex.fr").post("/api/admin/users", json=body).status_code == 403
     admin = login("admin@ex.fr")
     assert admin.post("/api/admin/users", json=body).status_code == 201
     assert admin.post("/api/admin/users", json=body).status_code == 409
     login_new = TestClient(app).post(
-        "/api/auth/login", json={"email": "new@ex.fr", "password": "un-mot-de-passe-long"}
+        "/api/auth/login", json={"email": "new@ex.fr", "password": PASSWORD}
     )
     assert login_new.status_code == 200
 
@@ -57,3 +57,15 @@ def test_admin_cannot_remove_own_rights(make_user, login):
     admin = login("admin@ex.fr")
     r = admin.patch(f"/api/admin/users/{admin_user.id}", json={"is_superadmin": False})
     assert r.status_code == 400
+
+
+def test_rate_limit_counts_failures_per_account(make_user):
+    """Spec : AUTH-23"""
+    make_user("ok@ex.fr", "Ok")
+    client = TestClient(app)
+    for _ in range(12):  # les connexions réussies ne sont pas limitées
+        assert client.post("/api/auth/login", json={"email": "ok@ex.fr", "password": PASSWORD}).status_code == 200
+    for _ in range(10):
+        client.post("/api/auth/login", json={"email": "x@ex.fr", "password": "nope"})
+    # un autre compte, même adresse IP, n'est pas bloqué
+    assert client.post("/api/auth/login", json={"email": "ok@ex.fr", "password": PASSWORD}).status_code == 200

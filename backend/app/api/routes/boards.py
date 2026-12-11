@@ -30,6 +30,7 @@ from app.core.database import get_db
 from app.core.projects import portfolio_info
 from app.core.models import (
     ROLE_MEMBER,
+    ROLE_OWNER,
     ROLE_VIEWER,
     Board,
     BoardColumn,
@@ -128,6 +129,17 @@ def update_board(
 ):
     board = get_board_checked(db, user, board_id, ROLE_MEMBER)
     changes = body.model_dump(exclude_unset=True)
+    if (
+        "manager_id" in changes
+        and changes["manager_id"] != board.manager_id
+        and board.manager_id is not None
+        and user.id != board.manager_id
+        and workspace_role(db, user, board.workspace_id) != ROLE_OWNER
+    ):
+        raise HTTPException(
+            status.HTTP_403_FORBIDDEN,
+            "Seul le chef de projet ou un propriétaire de l'espace peut changer le chef de projet",
+        )
     if changes.get("manager_id") is not None and changes["manager_id"] not in {
         u.id for u in _member_users(db, board.workspace_id)
     }:

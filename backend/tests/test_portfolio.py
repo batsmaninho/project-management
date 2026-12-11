@@ -149,3 +149,29 @@ def test_last_manager_protected_and_audit(make_user, login):
     audit = c.get(f"/api/workspaces/{ws['id']}/audit").json()
     actions = {a["action"] for a in audit}
     assert {"portfolio_request", "assessment"} <= actions
+
+
+def test_detach_clears_overrides_and_assessment_needs_approval(make_user, login):
+    """Spec : PORT-07, PORT-30, PORT-34, PORT-39, PORT-48"""
+    c, ws, board, users = setup_board(make_user, login)
+    pid, bid = board["_portfolio_id"], board["id"]
+    assess = f"/api/boards/{bid}/assessment"
+    assert c.patch(assess, json={"override_resources": "red", "criticality": 5}).status_code == 200
+    # PORT-48 : retiré du portefeuille, le projet ne garde pas de surcharge orpheline
+    info = c.post(f"/api/boards/{bid}/portfolio", json={"portfolio_id": None}).json()
+    assert info["weather"]["resources"]["override"] is None and info["criticality"] is None
+    # PORT-39 : un projet en attente ou refusé n'est pas évalué par le portefeuille
+    c.put(f"/api/portfolios/{pid}/members", json={"user_id": users["member"].id, "role": "contributor"})
+    member = login("member@ex.fr")
+    bid2 = member.post(f"/api/workspaces/{ws['id']}/boards", json={"name": "Portail", "portfolio_id": pid}).json()["id"]
+    assert c.patch(f"/api/boards/{bid2}/assessment", json={"override_health": "red"}).status_code == 400
+    # PORT-34 : un membre ne peut pas se désigner chef de projet à la place du chef de projet
+    assert member.patch(f"/api/boards/{bid}", json={"manager_id": users["member"].id}).status_code == 403
+    # PORT-30 : suppression du portefeuille → projets détachés, surcharges retirées, audit par projet
+    c.post(f"/api/boards/{bid}/portfolio", json={"portfolio_id": pid})
+    c.patch(assess, json={"override_time": "orange"})
+    assert login("admin@ex.fr").delete(f"/api/portfolios/{pid}").status_code == 204
+    proj = c.get(f"/api/boards/{bid}").json()
+    assert proj["portfolio_id"] is None and proj["weather"]["time"]["override"] is None
+    actions = [e["action"] for e in c.get(f"/api/workspaces/{ws['id']}/audit").json()]
+    assert "portfolio_detached" in actions
