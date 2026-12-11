@@ -39,4 +39,4 @@ reportée dans la spec, puis codée.
 | [003-tableaux.md](003-tableaux.md) | Tableaux, colonnes, groupes, éléments | Implémentée |
 | [004-portefeuille.md](004-portefeuille.md) | Fiche projet, météo et portefeuilles | Implémentée (API) |
 | [005-export-et-audit.md](005-export-et-audit.md) | Export Excel, journal d'audit | Implémentée |
-| [010-interface.md](010-interface.md) | Interface utilisateur v0 | **Brouillon — à valider** |
+| [010-interface.md](010-interface.md) | Interface utilisateur v0 | Validée — en cours |
