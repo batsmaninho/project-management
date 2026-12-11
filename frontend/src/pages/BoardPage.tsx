@@ -1,0 +1,102 @@
+import { useMemo, useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { api, LINK_LABEL, PHASE_LABEL, todayIso, type Board } from "../api";
+import { EditableText } from "../components/Editable";
+import { Avatar, Progress, WeatherDots } from "../components/ui";
+import { useBoardActions } from "./board/actions";
+import { isDone } from "./board/cells";
+import KanbanView from "./board/KanbanView";
+import ProjectSheet from "./board/ProjectSheet";
+import TableView from "./board/TableView";
+
+type Tab = "table" | "kanban" | "sheet";
+
+export default function BoardPage() {
+  const id = Number(useParams().id);
+  const navigate = useNavigate();
+  const qc = useQueryClient();
+  const board = useQuery({ queryKey: ["board", id], queryFn: () => api<Board>(`/boards/${id}`) });
+  const actions = useBoardActions(id);
+  const [tab, setTab] = useState<Tab>("table");
+  const [search, setSearch] = useState("");
+
+  const b = board.data;
+  const stats = useMemo(() => {
+    if (!b) return { progress: 0, overdue: 0, late: false };
+    const dateCols = b.columns.filter((c) => c.type === "date").map((c) => String(c.id));
+    const today = todayIso();
+    const done = b.items.filter((i) => isDone(b, i)).length;
+    const overdue = b.items.filter((i) => !isDone(b, i) && dateCols.some((k) => {
+      const v = i.values[k];
+      return typeof v === "string" && v < today;
+    })).length;
+    return {
+      progress: b.phase === "done" && !b.items.length ? 1 : b.items.length ? done / b.items.length : 0,
+      overdue,
+      late: !!b.end_date && b.end_date < today && b.phase !== "done",
+    };
+  }, [b]);
+
+  if (board.isError) return <div className="empty">Projet introuvable ou accès refusé.</div>;
+  if (!b) return null;
+
+  const readOnly = b.role === "viewer";
+  const manager = b.members.find((m) => m.id === b.manager_id);
+  const items = search.trim()
+    ? b.items.filter((i) => i.name.toLowerCase().includes(search.trim().toLowerCase()))
+    : b.items;
+
+  function addItem() {
+    const group = b!.groups[0];
+    if (group) actions.addItem(group.id, "Nouvel élément");
+  }
+
+  return (
+    <div>
+      <div className="page-head">
+        <div>
+          <h1><EditableText value={b.name} disabled={readOnly} onSave={(name) => actions.updateBoard({ name })} inputStyle={{ fontSize: 22, width: 420 }} /></h1>
+          <div className="row wrap" style={{ marginTop: 8, gap: 14 }}>
+            <WeatherDots weather={b.weather} labels />
+            <span className="badge">{PHASE_LABEL[b.phase]}</span>
+            {b.portfolio_name
+              ? <span className={`badge ${b.portfolio_status ?? ""}`} title={b.portfolio_status ? LINK_LABEL[b.portfolio_status] : ""}>
+                  📊 {b.portfolio_name}{b.portfolio_status !== "approved" && b.portfolio_status ? ` — ${LINK_LABEL[b.portfolio_status]}` : ""}
+                </span>
+              : <span className="badge">Projet local</span>}
+            {manager && <span className="row small muted" style={{ gap: 6 }}><Avatar user={manager} /> {manager.name}</span>}
+            <span style={{ width: 160 }}><Progress value={stats.progress} /></span>
+          </div>
+        </div>
+        {!readOnly && (
+          <button className="ghost danger" onClick={async () => {
+            if (!confirm(`Supprimer définitivement le projet « ${b.name} » ?`)) return;
+            await api(`/boards/${b.id}`, { method: "DELETE" });
+            await qc.invalidateQueries({ queryKey: ["workspaces"] });
+            navigate("/");
+          }}>Supprimer le projet</button>
+        )}
+      </div>
+
+      <div className="tabs">
+        <button className={tab === "table" ? "active" : ""} onClick={() => setTab("table")}>Tableau</button>
+        <button className={tab === "kanban" ? "active" : ""} onClick={() => setTab("kanban")}>Kanban</button>
+        <button className={tab === "sheet" ? "active" : ""} onClick={() => setTab("sheet")}>Fiche projet</button>
+      </div>
+
+      {tab !== "sheet" && (
+        <div className="toolbar">
+          {!readOnly && <button className="primary" onClick={addItem}>＋ Nouvel élément</button>}
+          <input placeholder="🔍 Rechercher" value={search} onChange={(e) => setSearch(e.target.value)} />
+          <a href={`/api/boards/${b.id}/export.xlsx`}><button>⤓ Export Excel</button></a>
+          {readOnly && <span className="badge">Lecture seule</span>}
+        </div>
+      )}
+
+      {tab === "table" && <TableView board={b} items={items} actions={actions} readOnly={readOnly} />}
+      {tab === "kanban" && <KanbanView board={b} items={items} actions={actions} readOnly={readOnly} />}
+      {tab === "sheet" && <ProjectSheet board={b} actions={actions} readOnly={readOnly} stats={stats} />}
+    </div>
+  );
+}

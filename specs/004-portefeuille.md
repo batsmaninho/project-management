@@ -1,6 +1,6 @@
 # 004 — Fiche projet et portefeuilles
 
-Statut : **Implémentée** (API) — décisions du 11/12/2026. Interface : voir [010-interface.md](010-interface.md)
+Statut : **Implémentée** — décisions du 11/12/2026. Interface : voir [010-interface.md](010-interface.md)
 
 Objectif : permettre à chaque service (DSI, Direction des achats, Direction industrielle…)
 de piloter **son portefeuille de projets**, ce qui manquait dans Monday (ou était payant).

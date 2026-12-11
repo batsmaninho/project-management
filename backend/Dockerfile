@@ -1,16 +1,32 @@
-FROM python:3.13-slim
+# Images de base, remplaçables par un miroir (ex. registre interne de l'entreprise)
+ARG NODE_IMAGE=node:22-slim
+ARG PYTHON_IMAGE=python:3.13-slim
+
+# ─── Étape 1 : compilation de l'interface React ───
+FROM ${NODE_IMAGE} AS frontend
+WORKDIR /app/frontend
+COPY frontend/package.json frontend/package-lock.json ./
+# Certificat d'un proxy d'entreprise, optionnel :
+#   docker build --secret id=extra_ca,src=chemin/vers/ca.crt ...
+RUN --mount=type=secret,id=extra_ca,required=false \
+    if [ -f /run/secrets/extra_ca ]; then export NODE_EXTRA_CA_CERTS=/run/secrets/extra_ca; fi \
+    && npm ci --no-audit --no-fund
+COPY frontend/ ./
+RUN npm run build
+
+# ─── Étape 2 : API FastAPI, qui sert aussi l'interface compilée ───
+FROM ${PYTHON_IMAGE}
 
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 WORKDIR /app/backend
 
 COPY backend/requirements.txt .
-# Certificat d'un proxy d'entreprise, optionnel :
-#   docker build --secret id=extra_ca,src=chemin/vers/ca.crt ...
 RUN --mount=type=secret,id=extra_ca,required=false \
     if [ -f /run/secrets/extra_ca ]; then export PIP_CERT=/run/secrets/extra_ca; fi \
     && pip install --no-cache-dir -r requirements.txt
 
 COPY backend/ .
+COPY --from=frontend /app/frontend/dist /app/frontend/dist
 
 RUN useradd --create-home appuser
 USER appuser

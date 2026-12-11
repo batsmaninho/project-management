@@ -1,6 +1,6 @@
 # 010 — Interface utilisateur v0
 
-Statut : **Validée** — le 11/12/2026, le propriétaire a délégué la proposition
+Statut : **Implémentée** (v0) — validée le 11/12/2026, le propriétaire a délégué la proposition
 (« en exploratoire, propose dans l'idée d'un Monday »). Elle sera affinée à l'usage.
 
 Ergonomie inspirée de Monday (que les utilisateurs connaissent), en plus léger.

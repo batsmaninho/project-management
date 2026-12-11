@@ -21,6 +21,7 @@
 - Tests back-end : `cd backend && pytest`
 - Migrations : `cd backend && alembic revision --autogenerate -m "..."` puis `alembic upgrade head`
 - Lancer l'API : `cd backend && uvicorn app.main:app --reload`
+- Interface en développement : `cd frontend && npm run dev` (vérification des types : `npx tsc -b`)
 - Tout lancer : `docker compose up --build`
 
 ## Règles
