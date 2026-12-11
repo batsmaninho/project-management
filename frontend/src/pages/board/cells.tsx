@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { formatDate, formatDays, formatShortDate, todayIso, type Board, type Column, type Item, type Timeline } from "../../api";
+import { daysBetween, formatDate, formatDays, formatShortDate, todayIso, type Board, type Column, type Item, type Timeline } from "../../api";
 import { Avatar, Popover } from "../../components/ui";
 import { isLoadColumn, itemLoad } from "./planning";
 
@@ -133,13 +133,16 @@ function TimelineCell({ board, item, value, readOnly, onChange }: {
   };
   const milestone = item.is_milestone;
   const valid = milestone ? !!end : !!start && !!end && start <= end;
-  const label = !value ? "" : milestone || value.start === value.end
-    ? `${milestone ? "◆ " : ""}${formatDate(value.end)}`
-    : `${formatShortDate(value.start)} → ${formatShortDate(value.end)}`;
+  // DEP-01 : toujours début → fin et durée (un jalon n'a qu'une date)
+  const days = value ? daysBetween(value.start, value.end) + 1 : 0;
+  const label = !value ? (readOnly ? "" : <span className="placeholder">{milestone ? "◆ Date" : "Début → Fin"}</span>) : milestone
+    ? `◆ ${formatDate(value.end)}`
+    : <>{formatShortDate(value.start)} → {formatShortDate(value.end)}<span className="duration">{days} j</span></>;
   return (
     <div className="cell-wrap">
       <div className={`cell timeline${value ? " filled" : ""}${milestone ? " milestone-cell" : ""}${late ? " late" : ""}${readOnly ? " readonly" : ""}`}
-        onClick={openEditor} title={value ? `${formatDate(value.start)} → ${formatDate(value.end)}` : undefined}>
+        onClick={openEditor}
+        title={value ? `Début ${formatDate(value.start)} → fin ${formatDate(value.end)} (${days} jour${days > 1 ? "s" : ""})` : readOnly ? undefined : "Cliquer pour saisir le début et la fin"}>
         {label}
       </div>
       {editing && (
