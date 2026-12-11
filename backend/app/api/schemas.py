@@ -110,9 +110,14 @@ class ItemOut(ORM):
 
 
 class ProjectFields(ORM):
+    """Fiche projet, modifiable par les membres de l'espace (PORT-01, PORT-04)."""
+
     manager_id: int | None = None
     phase: Phase = "framing"
     health: Health = "green"
+    health_cost: Health = "green"
+    health_time: Health = "green"
+    health_resources: Health = "green"
     priority: Priority = "medium"
     start_date: date | None = None
     end_date: date | None = None
@@ -122,7 +127,27 @@ class ProjectFields(ORM):
     health_comment: str = Field(default="", max_length=2000)
 
 
-class BoardOut(ProjectFields):
+class Weather(BaseModel):
+    """Météo affichée d'un axe : avis du chef de projet, surcharge éventuelle (PORT-05 à 08)."""
+
+    project: Health
+    override: Health | None
+    shown: Health
+
+
+class PortfolioInfo(ORM):
+    """Ce que le portefeuille dit du projet (lecture seule côté projet)."""
+
+    portfolio_id: int | None
+    portfolio_name: str | None
+    portfolio_status: Literal["pending", "approved", "rejected"] | None
+    portfolio_note: str
+    criticality: int | None
+    override_comment: str
+    weather: dict[str, Weather]  # clés : global, cost, time, resources
+
+
+class BoardOut(ProjectFields, PortfolioInfo):
     id: int
     workspace_id: int
     name: str
@@ -137,6 +162,7 @@ class BoardOut(ProjectFields):
 class BoardCreate(BaseModel):
     name: str = Field(min_length=1, max_length=255)
     description: str = ""
+    portfolio_id: int  # obligatoire (PORT-32)
 
 
 class BoardUpdate(BaseModel):
@@ -145,6 +171,9 @@ class BoardUpdate(BaseModel):
     manager_id: int | None = None
     phase: Phase | None = None
     health: Health | None = None
+    health_cost: Health | None = None
+    health_time: Health | None = None
+    health_resources: Health | None = None
     priority: Priority | None = None
     start_date: date | None = None
     end_date: date | None = None
@@ -154,17 +183,79 @@ class BoardUpdate(BaseModel):
     health_comment: str | None = Field(default=None, max_length=2000)
 
 
-class PortfolioProject(ProjectFields):
+# ─── Portefeuilles ──────────────────────────────────────────────────────────
+
+PortfolioRole = Literal["manager", "contributor", "viewer"]
+
+
+class PortfolioCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=255)
+    description: str = ""
+    service: str = Field(default="", max_length=255)
+    manager_id: int  # premier gestionnaire (PORT-30)
+
+
+class PortfolioUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=255)
+    description: str | None = None
+    service: str | None = Field(default=None, max_length=255)
+
+
+class PortfolioSummary(ORM):
+    id: int
+    name: str
+    description: str
+    service: str
+    role: PortfolioRole
+
+
+class PortfolioMemberOut(BaseModel):
+    user: UserBrief
+    role: PortfolioRole
+
+
+class PortfolioMemberSet(BaseModel):
+    user_id: int
+    role: PortfolioRole
+
+
+class PortfolioProject(ProjectFields, PortfolioInfo):
     id: int
     name: str
     workspace_id: int
     workspace_name: str
     manager: UserBrief | None
+    can_open: bool  # l'utilisateur est membre de l'espace du projet (PORT-36)
     items_total: int
     items_done: int
     items_overdue: int
     progress: float  # 0 à 1
     late: bool  # date de fin dépassée sans être terminé
+
+
+class PortfolioOut(PortfolioSummary):
+    projects: list[PortfolioProject]  # rattachements approuvés
+    pending: list[PortfolioProject]  # demandes en attente (gestionnaires seulement)
+
+
+class LinkRequest(BaseModel):
+    portfolio_id: int
+
+
+class LinkDecision(BaseModel):
+    approve: bool
+    note: str = Field(default="", max_length=1000)
+
+
+class Assessment(BaseModel):
+    """Surcharges et criticité, par un gestionnaire du portefeuille. null retire la surcharge."""
+
+    override_health: Health | None = None
+    override_cost: Health | None = None
+    override_time: Health | None = None
+    override_resources: Health | None = None
+    override_comment: str | None = Field(default=None, max_length=2000)
+    criticality: int | None = Field(default=None, ge=1, le=5)
 
 
 class StatusLabel(BaseModel):

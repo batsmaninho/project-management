@@ -7,7 +7,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from app import bootstrap
-from app.api.routes import auth, boards, portfolio, users, workspaces
+from app.api.routes import auth, boards, portfolios, users, workspaces
 from app.core.settings import get_settings
 
 logging.basicConfig(level=logging.INFO)
@@ -34,7 +34,7 @@ def create_app() -> FastAPI:
     )
 
     api = APIRouter(prefix="/api")
-    for module in (auth, users, workspaces, boards, portfolio):
+    for module in (auth, users, workspaces, boards, portfolios):
         api.include_router(module.router)
 
     @api.get("/health", include_in_schema=False)

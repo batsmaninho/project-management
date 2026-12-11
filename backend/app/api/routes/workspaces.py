@@ -194,9 +194,14 @@ def create_board(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    """PORT-02, PORT-32 : le créateur est chef de projet ; portefeuille obligatoire."""
+    from app.api.routes.portfolios import request_link
+
     check_workspace(db, user, workspace_id, ROLE_MEMBER)
     board = create_board_with_defaults(db, workspace_id, body.name, body.description)
+    board.manager_id = user.id
     audit(db, user, "create", "board", board.id, workspace_id, name=board.name)
+    request_link(db, user, board, body.portfolio_id)  # lève 403 si pas contributeur
     db.commit()
     return board
 

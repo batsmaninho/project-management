@@ -39,7 +39,17 @@ ROLE_MEMBER = "member"  # crée et modifie tableaux, colonnes, éléments
 ROLE_VIEWER = "viewer"  # lecture seule
 ROLES = (ROLE_OWNER, ROLE_MEMBER, ROLE_VIEWER)
 
-# Fiche projet (vue portefeuille)
+# Rôles dans un portefeuille
+PF_MANAGER = "manager"
+PF_CONTRIBUTOR = "contributor"
+PF_VIEWER = "viewer"
+
+# Rattachement d'un projet à son portefeuille
+LINK_PENDING = "pending"
+LINK_APPROVED = "approved"
+LINK_REJECTED = "rejected"
+
+# Fiche projet
 PROJECT_PHASES = ("idea", "framing", "execution", "closing", "done", "on_hold")
 PROJECT_HEALTH = ("green", "amber", "red")
 PROJECT_PRIORITIES = ("low", "medium", "high", "critical")
@@ -92,6 +102,36 @@ class WorkspaceMember(Base):
     user: Mapped[User] = relationship()
 
 
+class Portfolio(Base):
+    """Portefeuille de projets d'un service (spec 004)."""
+
+    __tablename__ = "portfolios"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(255))
+    description: Mapped[str] = mapped_column(Text, default="")
+    service: Mapped[str] = mapped_column(String(255), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+    members: Mapped[list["PortfolioMember"]] = relationship(
+        back_populates="portfolio", cascade="all, delete-orphan"
+    )
+    boards: Mapped[list["Board"]] = relationship(back_populates="portfolio")
+
+
+class PortfolioMember(Base):
+    __tablename__ = "portfolio_members"
+    __table_args__ = (UniqueConstraint("portfolio_id", "user_id"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    portfolio_id: Mapped[int] = mapped_column(ForeignKey("portfolios.id", ondelete="CASCADE"))
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    role: Mapped[str] = mapped_column(String(20), default=PF_VIEWER)
+
+    portfolio: Mapped[Portfolio] = relationship(back_populates="members")
+    user: Mapped[User] = relationship()
+
+
 class Board(Base):
     __tablename__ = "boards"
 
@@ -107,7 +147,11 @@ class Board(Base):
     # ─── Fiche projet : chaque tableau est un projet du portefeuille ───
     manager_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
     phase: Mapped[str] = mapped_column(String(20), default="framing")
+    # Météo du chef de projet (PORT-04)
     health: Mapped[str] = mapped_column(String(10), default="green")
+    health_cost: Mapped[str] = mapped_column(String(10), default="green")
+    health_time: Mapped[str] = mapped_column(String(10), default="green")
+    health_resources: Mapped[str] = mapped_column(String(10), default="green")
     priority: Mapped[str] = mapped_column(String(10), default="medium")
     start_date: Mapped[date | None] = mapped_column(Date)
     end_date: Mapped[date | None] = mapped_column(Date)
@@ -116,7 +160,22 @@ class Board(Base):
     sponsor: Mapped[str] = mapped_column(String(255), default="")  # direction commanditaire
     health_comment: Mapped[str] = mapped_column(Text, default="")
 
+    # ─── Portefeuille (PORT-32 à PORT-50) ───
+    portfolio_id: Mapped[int | None] = mapped_column(
+        ForeignKey("portfolios.id", ondelete="SET NULL"), index=True
+    )
+    portfolio_status: Mapped[str | None] = mapped_column(String(10))
+    portfolio_note: Mapped[str] = mapped_column(Text, default="")  # motif de refus
+    # Surcharges du gestionnaire de portefeuille (PORT-05) : null = pas de surcharge
+    override_health: Mapped[str | None] = mapped_column(String(10))
+    override_cost: Mapped[str | None] = mapped_column(String(10))
+    override_time: Mapped[str | None] = mapped_column(String(10))
+    override_resources: Mapped[str | None] = mapped_column(String(10))
+    override_comment: Mapped[str] = mapped_column(Text, default="")
+    criticality: Mapped[int | None] = mapped_column(Integer)  # 1 à 5 (PORT-50)
+
     workspace: Mapped[Workspace] = relationship(back_populates="boards")
+    portfolio: Mapped["Portfolio | None"] = relationship(back_populates="boards")
     columns: Mapped[list["BoardColumn"]] = relationship(
         back_populates="board", cascade="all, delete-orphan", order_by="BoardColumn.position"
     )

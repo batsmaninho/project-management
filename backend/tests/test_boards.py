@@ -8,12 +8,19 @@ def setup_board(make_user, login):
     member = make_user("member@ex.fr", "Marc")
     viewer = make_user("viewer@ex.fr", "Vera")
     outsider = make_user("outsider@ex.fr", "Oscar")
+    make_user("admin@ex.fr", "Admin", superadmin=True)
+    pf = login("admin@ex.fr").post(
+        "/api/portfolios", json={"name": "DSI", "manager_id": owner.id}
+    ).json()
     c = login("owner@ex.fr")
     ws = c.post("/api/workspaces", json={"name": "Projets"}).json()
     c.put(f"/api/workspaces/{ws['id']}/members", json={"user_id": member.id, "role": "member"})
     c.put(f"/api/workspaces/{ws['id']}/members", json={"user_id": viewer.id, "role": "viewer"})
-    board = c.post(f"/api/workspaces/{ws['id']}/boards", json={"name": "ERP"}).json()
+    board = c.post(
+        f"/api/workspaces/{ws['id']}/boards", json={"name": "ERP", "portfolio_id": pf["id"]}
+    ).json()
     full = c.get(f"/api/boards/{board['id']}").json()
+    full["_portfolio_id"] = pf["id"]
     return c, ws, full, {"owner": owner, "member": member, "viewer": viewer, "outsider": outsider}
 
 

@@ -6,7 +6,20 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.database import SessionLocal
-from app.core.models import ROLE_MEMBER, ROLE_OWNER, Item, User, Workspace, WorkspaceMember
+from app.core.models import (
+    LINK_APPROVED,
+    LINK_PENDING,
+    PF_CONTRIBUTOR,
+    PF_MANAGER,
+    ROLE_MEMBER,
+    ROLE_OWNER,
+    Item,
+    Portfolio,
+    PortfolioMember,
+    User,
+    Workspace,
+    WorkspaceMember,
+)
 from app.core.security import hash_password
 from app.core.settings import get_settings
 
@@ -72,6 +85,19 @@ def seed_demo(db: Session) -> None:
     board.health_comment = "Reprise des données fournisseurs bloquée"
     board.start_date, board.end_date = date(2027, 1, 4), date(2027, 6, 30)
     board.budget, board.spent = 450000, 180000
+    board.health_cost, board.health_time = "amber", "red"
+
+    # Portefeuille de démonstration : l'administrateur en est gestionnaire,
+    # les autres sont contributeurs (chefs de projet).
+    pf = Portfolio(name="Portefeuille DSI", service="DSI", description="Projets portés par la DSI")
+    pf.members = [PortfolioMember(user_id=admin.id, role=PF_MANAGER)] + [
+        PortfolioMember(user_id=u.id, role=PF_CONTRIBUTOR) for u in people[1:]
+    ]
+    db.add(pf)
+    db.flush()
+    board.portfolio_id, board.portfolio_status, board.criticality = pf.id, LINK_APPROVED, 5
+    board.override_resources = "red"
+    board.override_comment = "Intégrateur en sous-effectif : ressources à risque"
     for name, manager, sponsor, phase, health, prio, start, end, budget, spent in [
         ("Renouvellement parc PC", people[2], "DSI", "execution", "green", "medium",
          date(2027, 2, 1), date(2027, 9, 30), 220000, 40000),
@@ -82,6 +108,9 @@ def seed_demo(db: Session) -> None:
         other.manager_id, other.sponsor, other.phase, other.health = manager.id, sponsor, phase, health
         other.priority, other.start_date, other.end_date = prio, start, end
         other.budget, other.spent = budget, spent
+        other.portfolio_id = pf.id
+        other.portfolio_status = LINK_PENDING if health == "red" else LINK_APPROVED
+        other.criticality = 3
     status_col, person_col, date_col = board.columns
     board.groups[0].title = "Cadrage"
     from app.core.models import Group

@@ -6,6 +6,10 @@ from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.models import (
+    PF_CONTRIBUTOR,
+    PF_MANAGER,
+    PF_VIEWER,
+    PortfolioMember,
     ROLE_MEMBER,
     ROLE_OWNER,
     ROLE_VIEWER,
@@ -52,6 +56,28 @@ def check_workspace(db: Session, user: User, workspace_id: int, min_role: str) -
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Espace introuvable")
     if _RANK[role] < _RANK[min_role]:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Droits insuffisants")
+    return role
+
+
+_PF_RANK = {PF_VIEWER: 1, PF_CONTRIBUTOR: 2, PF_MANAGER: 3}
+
+
+def portfolio_role(db: Session, user: User, portfolio_id: int) -> str | None:
+    return db.scalar(
+        select(PortfolioMember.role).where(
+            PortfolioMember.portfolio_id == portfolio_id,
+            PortfolioMember.user_id == user.id,
+        )
+    )
+
+
+def check_portfolio(db: Session, user: User, portfolio_id: int, min_role: str) -> str:
+    """PORT-37 : un non-membre reçoit 404, comme pour les espaces."""
+    role = portfolio_role(db, user, portfolio_id)
+    if role is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Portefeuille introuvable")
+    if _PF_RANK[role] < _PF_RANK[min_role]:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Droits insuffisants sur ce portefeuille")
     return role
 
 

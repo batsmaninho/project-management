@@ -27,6 +27,7 @@ from app.api.schemas import (
 )
 from app.core.columns import InvalidValue, default_settings, normalize_value
 from app.core.database import get_db
+from app.core.projects import portfolio_info
 from app.core.models import (
     ROLE_MEMBER,
     ROLE_VIEWER,
@@ -105,6 +106,7 @@ def get_board(board_id: int, user: User = Depends(get_current_user), db: Session
     board = get_board_checked(db, user, board_id, ROLE_VIEWER)
     return BoardOut(
         **ProjectFields.model_validate(board).model_dump(),
+        **portfolio_info(board),
         id=board.id,
         workspace_id=board.workspace_id,
         name=board.name,
@@ -133,7 +135,10 @@ def update_board(
             status.HTTP_422_UNPROCESSABLE_CONTENT, "Le chef de projet doit être membre de l'espace"
         )
     for key, value in changes.items():
-        if value is None and key in ("name", "description", "phase", "health", "priority", "sponsor", "health_comment"):
+        if value is None and key in (
+            "name", "description", "phase", "health", "health_cost", "health_time",
+            "health_resources", "priority", "sponsor", "health_comment",
+        ):
             continue  # champs obligatoires : null ignoré
         setattr(board, key, value)
     if board.start_date and board.end_date and board.start_date > board.end_date:
