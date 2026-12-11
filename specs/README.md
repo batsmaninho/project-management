@@ -42,3 +42,4 @@ reportée dans la spec, puis codée.
 | [010-interface.md](010-interface.md) | Interface utilisateur v0 | Implémentée |
 | [011-sous-elements.md](011-sous-elements.md) | Sous-éléments des tâches | Brouillon |
 | [012-charge.md](012-charge.md) | Charge des tâches et des projets | Brouillon |
+| [013-dates-et-dependances.md](013-dates-et-dependances.md) | Début / fin, jalons, dépendances | Brouillon |
