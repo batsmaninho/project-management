@@ -119,6 +119,8 @@ label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px
 .badge.pending { background: #fff4e0; color: #a86400; }
 .badge.approved { background: #e0f8ee; color: #00764a; }
 .badge.rejected { background: #fde7ea; color: #b3243a; }
+tr.audit-alert td { background: #fde7ea; }
+tr.audit-alert td:nth-child(3) { color: #b3243a; font-weight: 600; }
 .avatar {
   width: 26px; height: 26px; border-radius: 50%; background: #a25ddc; color: #fff; font-size: 11px; font-weight: 600;
   display: inline-grid; place-items: center; flex-shrink: 0;

@@ -43,8 +43,10 @@ def _check_rate_limit(key: str) -> None:
         )
 
 
-def _record_failure(key: str) -> None:
+def _record_failure(key: str) -> bool:
+    """Enregistre un échec ; renvoie True si cet échec déclenche le blocage (AUD-04)."""
     _failures[key].append(time.monotonic())
+    return len(_failures[key]) == _MAX_ATTEMPTS
 
 
 @router.get("/config")
@@ -59,11 +61,18 @@ def login(body: LoginIn, request: Request, response: Response, db: Session = Dep
     if settings.AUTH_MODE != "local":
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Connexion par mot de passe désactivée")
     email = body.email.lower()
-    key = f"{email}|{request.client.host if request.client else '?'}"
+    ip = request.client.host if request.client else "?"
+    key = f"{email}|{ip}"
     _check_rate_limit(key)
     user = db.scalar(select(User).where(func.lower(User.email) == email))
     if user is None or not user.is_active or not verify_password(body.password, user.password_hash):
-        _record_failure(key)
+        # AUD-04 : échec (et blocage) enregistrés, sans le mot de passe saisi (AUD-03)
+        blocked = _record_failure(key)
+        account = user.id if user else None
+        audit(db, None, "login_failed", "user", account, email=email, ip=ip)
+        if blocked:
+            audit(db, None, "login_blocked", "user", account, email=email, ip=ip)
+        db.commit()
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "E-mail ou mot de passe incorrect")
     response.set_cookie(
         settings.COOKIE_NAME,
@@ -73,7 +82,7 @@ def login(body: LoginIn, request: Request, response: Response, db: Session = Dep
         secure=settings.COOKIE_SECURE,
         samesite="lax",
     )
-    audit(db, user, "login", "user", user.id)
+    audit(db, user, "login", "user", user.id, ip=ip)  # AUD-05
     db.commit()
     return user
 

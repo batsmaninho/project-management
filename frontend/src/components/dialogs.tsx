@@ -28,7 +28,7 @@ export function NewWorkspaceDialog({ onClose }: { onClose: () => void }) {
   );
 }
 
-/** UI-72 / ESP-08 : renommer un espace (propriétaires). */
+/** UI-74 / ESP-08 : renommer un espace (propriétaires). */
 export function RenameWorkspaceDialog({ ws, onClose }: { ws: Workspace; onClose: () => void }) {
   const qc = useQueryClient();
   const onError = useErrorToast();

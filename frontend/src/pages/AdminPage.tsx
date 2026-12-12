@@ -1,11 +1,13 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, type PortfolioSummary, type User, type UserBrief } from "../api";
 import { Avatar, Modal, UserSearch, useErrorToast, useToast } from "../components/ui";
 
-/** UI-72 : comptes et portefeuilles. */
+/** UI-72 : comptes et portefeuilles ; accès au journal de la plateforme (UI-75). */
 export default function AdminPage() {
   const qc = useQueryClient();
+  const navigate = useNavigate();
   const onError = useErrorToast();
   const toast = useToast();
   const users = useQuery({ queryKey: ["admin-users"], queryFn: () => api<User[]>("/admin/users") });
@@ -23,7 +25,10 @@ export default function AdminPage() {
 
   return (
     <div>
-      <div className="page-head"><h1>Administration</h1></div>
+      <div className="page-head">
+        <h1>Administration</h1>
+        <button onClick={() => navigate("/admin/audit")}>🕘 Journal de la plateforme</button>
+      </div>
 
       <div className="page-head">
         <h2>Comptes</h2>

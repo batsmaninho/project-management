@@ -51,3 +51,6 @@ Tests de l'API : `cd backend && .venv/bin/pytest` (base PostgreSQL `app_test`).
 | Interface React v0 (spec 010) | ✅ |
 | Sous-éléments, charge en jours-homme, chronologie, jalons, dépendances, Gantt du projet et fenêtre d'impact (specs 011 à 013) | ✅ |
 | Connexion Entra ID | ⏳ spec [001](specs/001-authentification.md) |
+| Journal de la plateforme pour les administrateurs (spec 005) | ✅ |
+
+Avant une mise en production : voir [docs/avant-mise-en-production.md](docs/avant-mise-en-production.md).
