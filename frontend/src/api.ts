@@ -138,12 +138,6 @@ export function formatDays(n: number | null | undefined): string {
   return `${n.toLocaleString("fr-FR", { maximumFractionDigits: 2 })} j`;
 }
 
-export function formatShortDate(iso: string | null | undefined): string {
-  if (!iso) return "";
-  const [, m, d] = iso.slice(0, 10).split("-");
-  return `${d}/${m}`;
-}
-
 /** Nombre de jours entre deux dates ISO (b - a). */
 export function daysBetween(a: string, b: string): number {
   return Math.round((Date.parse(b) - Date.parse(a)) / 86_400_000);
