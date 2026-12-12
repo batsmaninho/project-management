@@ -9,7 +9,7 @@ ROLE_LOAD_PLANNED = "load_planned"
 ROLE_LOAD_SPENT = "load_spent"
 LOAD_ROLES = (ROLE_LOAD_PLANNED, ROLE_LOAD_SPENT)
 
-DEFAULT_STATUS_LABELS = [
+DEFAULT_STATUS_LABELS: list[dict[str, Any]] = [
     {"id": "todo", "label": "À faire", "color": "#c4c4c4"},
     {"id": "doing", "label": "En cours", "color": "#fdab3d"},
     {"id": "stuck", "label": "Bloqué", "color": "#e2445c"},
@@ -44,16 +44,17 @@ def normalize_value(
         if isinstance(value, bool) or not isinstance(value, (int, float)):
             raise InvalidValue("Nombre attendu")
         if settings.get("role") in LOAD_ROLES:  # CHG-03
-            if value < 0 or Decimal(str(value)).as_tuple().exponent < -2:
+            exponent = Decimal(str(value)).as_tuple().exponent  # 'n', 'N', 'F' : NaN ou infini
+            if value < 0 or not isinstance(exponent, int) or exponent < -2:
                 raise InvalidValue("Charge en jours : nombre positif, deux décimales au plus")
         return value
     if column_type == "timeline":  # DEP-01
         if not isinstance(value, dict):
             raise InvalidValue("Dates de début et de fin attendues")
         try:
-            start = date.fromisoformat(value.get("start"))
-            end = date.fromisoformat(value.get("end"))
-        except (TypeError, ValueError):
+            start = date.fromisoformat(str(value["start"]))
+            end = date.fromisoformat(str(value["end"]))
+        except (KeyError, ValueError):
             raise InvalidValue("Dates de début et de fin attendues au format AAAA-MM-JJ") from None
         if start > end:
             raise InvalidValue("La date de début doit précéder la date de fin")

@@ -30,7 +30,7 @@ Le propriétaire ne relit pas le code : il valide les specs, puis teste dans l'i
 
 ## Commandes
 
-- Tests back-end : `cd backend && pytest`
+- Tests back-end : `docker compose run --rm tests` (base de test séparée, en mémoire ; la base de démonstration n'est pas touchée). Après un changement de `requirements*.txt` : `docker compose build tests`. Arrêter la base de test : `docker compose rm -sf db-test`. Sans Docker : `cd backend && pytest`, avec un PostgreSQL `app_test` sur `localhost:5432`.
 - Traçabilité spec ↔ tests : `python scripts/tracabilite.py` (`--detail` liste les exigences sans test)
 - Migrations : `cd backend && alembic revision --autogenerate -m "..."` puis `alembic upgrade head`
 - Lancer l'API : `cd backend && uvicorn app.main:app --reload`

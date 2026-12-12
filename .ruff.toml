@@ -1,0 +1,7 @@
+# Utilisé par MegaLinter (voir .mega-linter.yml)
+target-version = "py313"
+line-length = 120
+
+[lint.per-file-ignores]
+# Alembic : les modèles s'importent après la configuration du chemin
+"backend/alembic/env.py" = ["E402"]

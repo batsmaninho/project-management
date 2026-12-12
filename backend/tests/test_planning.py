@@ -75,6 +75,11 @@ def test_load_values_and_totals(make_user, login):
                   json={"group_id": board["groups"][0]["id"], "name": "x", "values": {planned: -1}}).status_code == 422
     assert c.post(f"/api/boards/{board['id']}/items",
                   json={"group_id": board["groups"][0]["id"], "name": "x", "values": {planned: 1.234}}).status_code == 422
+    # CHG-03 : une charge infinie ou NaN est refusée (et ne provoque pas d'erreur serveur)
+    for raw in ("Infinity", "NaN"):
+        body = f'{{"group_id": {board["groups"][0]["id"]}, "name": "x", "values": {{"{planned}": {raw}}}}}'
+        r = c.post(f"/api/boards/{board['id']}/items", content=body, headers={"Content-Type": "application/json"})
+        assert r.status_code == 422, raw
     a = _add(c, board, "A", {planned: 4, spent: 1.5})
     b = _add(c, board, "B", {planned: 10, spent: 2})
     # CHG-10 : la tâche B avec sous-éléments vaut leur somme ; CHG-11 : sa valeur propre est ignorée

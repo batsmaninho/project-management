@@ -1,0 +1,33 @@
+# Configuration MegaLinter : https://megalinter.io/latest/config-file/
+# Lancement local : voir la section « Qualité du code » du README.
+APPLY_FIXES: none
+VALIDATE_ALL_CODEBASE: true
+SHOW_ELAPSED_TIME: true
+PRINT_ALPACA: false
+FLAVOR_SUGGESTIONS: false
+FILTER_REGEX_EXCLUDE: '(\.env$|tsconfig\.tsbuildinfo$|megalinter-reports/)'
+
+DISABLE_LINTERS:
+  - SPELL_CSPELL # dictionnaire anglais, alors que les textes sont en français
+  - SPELL_LYCHEE # signale les liens vers localhost de la documentation
+  - HTML_DJLINT # destiné aux gabarits Django/Jinja, pas à l'index.html de Vite
+  - PYTHON_BLACK # mise en forme non adoptée par le projet
+  - PYTHON_ISORT
+  - PYTHON_FLAKE8 # couvert par ruff
+  - PYTHON_PYLINT # couvert par ruff et mypy
+  - PYTHON_PYRIGHT # couvert par mypy
+  - TYPESCRIPT_STANDARD # style « standard » non adopté ; types vérifiés par `npx tsc -b`
+  - MARKDOWN_MARKDOWN_TABLE_FORMATTER # reformaterait les tableaux des specs
+  - JSON_PRETTIER
+  - YAML_PRETTIER
+
+# mypy : analyse sans les dépendances (FastAPI, SQLAlchemy… vues comme « Any »).
+# Avec elles, mypy relève une cinquantaine d'écarts de typage ORM / Pydantic, à traiter à part.
+# Le dossier backend/alembic masquerait le paquet alembic : les migrations sont exclues.
+PYTHON_MYPY_FILTER_REGEX_EXCLUDE: 'backend/alembic/'
+
+# Durcissement de docker-compose.yml et du Dockerfile (environnement de développement) :
+# signalé dans les rapports, mais sans bloquer la pull request tant que ce n'est pas traité.
+DISABLE_ERRORS_LINTERS:
+  - REPOSITORY_KICS
+  - REPOSITORY_TRIVY

@@ -64,12 +64,12 @@ def load_totals(board: Board) -> dict:
         if i.parent_id is not None:
             children.setdefault(i.parent_id, []).append(i)
     tasks = [i for i in board.items if i.parent_id is None and not i.is_milestone]
-    totals = {}
+    totals: dict[str, float | None] = {}
     for role, field in ((ROLE_LOAD_PLANNED, "load_planned"), (ROLE_LOAD_SPENT, "load_spent")):
         key = cols.get(role)
         totals[field] = round(sum(task_load(t, children.get(t.id, []), key) for t in tasks), 2) if key else 0.0
-    planned = totals["load_planned"]
-    totals["load_ratio"] = round(totals["load_spent"] / planned, 4) if planned else None
+    planned, spent = totals["load_planned"], totals["load_spent"]
+    totals["load_ratio"] = round(spent / planned, 4) if planned and spent is not None else None
     return totals
 
 

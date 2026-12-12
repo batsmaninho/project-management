@@ -24,5 +24,36 @@ services:
       db:
         condition: service_healthy
 
+  # ─── Tests back-end : docker compose run --rm tests ───
+  # Profil « tests » : ces services ne démarrent pas avec « docker compose up ».
+  # Base séparée et en mémoire : la base de démonstration n'est jamais touchée.
+  db-test:
+    image: postgres:16
+    profiles: ["tests"]
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: app
+      POSTGRES_DB: app_test
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d app_test"]
+      interval: 2s
+      retries: 20
+
+  tests:
+    image: project-tests
+    profiles: ["tests"]
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.tests
+    environment:
+      DATABASE_URL: postgresql+psycopg://app:app@db-test:5432/app_test
+    volumes:
+      - ./backend:/app/backend
+    depends_on:
+      db-test:
+        condition: service_healthy
+
 volumes:
   pgdata:

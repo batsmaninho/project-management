@@ -1,0 +1,6 @@
+{
+  "threshold": 1,
+  "reporters": ["consoleFull"],
+  "ignore": ["**/node_modules/**", "**/.git/**", "**/megalinter-reports/**", "**/*.md"],
+  "absolute": true
+}

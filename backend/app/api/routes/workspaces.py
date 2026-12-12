@@ -237,11 +237,11 @@ def workspace_audit(
         .order_by(AuditLog.at.desc(), AuditLog.id.desc())
         .limit(min(max(limit, 1), 500))
     ).all()
-    users = {u.id: u for u in db.scalars(select(User).where(User.id.in_({l.user_id for l in logs if l.user_id})))}
+    users = {u.id: u for u in db.scalars(select(User).where(User.id.in_({log.user_id for log in logs if log.user_id})))}
     return [
         AuditOut(
-            id=l.id, at=l.at, user=users.get(l.user_id), entity=l.entity,
-            entity_id=l.entity_id, action=l.action, details=l.details,
+            id=log.id, at=log.at, user=users.get(log.user_id), entity=log.entity,
+            entity_id=log.entity_id, action=log.action, details=log.details,
         )
-        for l in logs
+        for log in logs
     ]

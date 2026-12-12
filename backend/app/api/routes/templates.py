@@ -348,5 +348,3 @@ def group_from_template(
         audit(db, user, "create", "group", g.id, board.workspace_id, title=g.title, template_id=t.id)
     db.commit()
     return groups
-
-

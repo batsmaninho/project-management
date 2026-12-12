@@ -260,14 +260,19 @@ def apply_template(
             db.flush()
         elif spec["type"] == "status":  # MOD-32 : étiquettes manquantes
             labels = list(existing.settings.get("labels", []))
-            known = {l["id"] for l in labels} | {l["label"] for l in labels}
-            extra = [l for l in (spec.get("settings") or {}).get("labels", []) if l["id"] not in known and l["label"] not in known]
+            known = {lab["id"] for lab in labels} | {lab["label"] for lab in labels}
+            extra = [
+                lab for lab in (spec.get("settings") or {}).get("labels", [])
+                if lab["id"] not in known and lab["label"] not in known
+            ]
             if extra:
                 existing.settings = {**existing.settings, "labels": labels + copy.deepcopy(extra)}
         col_map[spec["key"]] = existing
 
     def at(offset: int) -> str:
-        return (start + timedelta(days=offset)).isoformat()  # type: ignore[operator]
+        if start is None:  # MOD-31 : sans date de départ, aucune date n'est créée
+            raise ValueError("Date de départ manquante pour placer les dates du modèle")
+        return (start + timedelta(days=offset)).isoformat()
 
     def decode(values: dict) -> dict:
         result: dict[str, Any] = {}
