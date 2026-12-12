@@ -111,7 +111,10 @@ def planning_end(board: Board, values_by_id: dict[int, dict]) -> str | None:
 
 def impact(board: Board, item: Item, before: dict[int, dict], after: dict[int, dict], shifts: dict[int, int]) -> dict:
     """Contenu de la fenêtre « Impact sur le planning » (DEP-50 à DEP-54)."""
-    tl_key = str(timeline_column(board).id)
+    tl = timeline_column(board)
+    if tl is None:  # l'appelant ne calcule l'impact que s'il y a une chronologie
+        raise ValueError("Impact sur le planning impossible sans colonne « Chronologie »")
+    tl_key = str(tl.id)
     by_id = {i.id: i for i in board.items}
     rows = []
     for item_id, delta in shifts.items():

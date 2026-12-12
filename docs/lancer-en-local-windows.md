@@ -26,7 +26,7 @@ Le site tourne seulement sur ce PC, et seulement quand on le lance : il n'est pa
 
    Dans le Bloc-notes, modifier au moins ces deux lignes, puis enregistrer :
 
-   ```
+   ```ini
    INITIAL_ADMIN_EMAIL=ton-adresse@exemple.fr
    INITIAL_ADMIN_PASSWORD=un-mot-de-passe-long
    ```

@@ -148,7 +148,7 @@ def test_dupliquer_un_projet(make_user, login, db):
 def test_dupliquer_vers_un_autre_espace_vide_les_personnes(make_user, login):
     """Spec : DUP-11, DUP-15, DUP-06"""
     c, ws, board, users = setup_board(make_user, login)
-    d = fill(c, board, users)
+    fill(c, board, users)
     other = c.post("/api/workspaces", json={"name": "Autre"}).json()
     r = c.post(f"/api/boards/{board['id']}/duplicate", json={
         "name": "Copie", "workspace_id": other["id"], "portfolio_id": board["_portfolio_id"],
@@ -282,7 +282,7 @@ def test_proposition_au_portefeuille(make_user, login, db):
     assert m.delete(f"/api/templates/{again.json()['id']}").status_code == 403
     # le modèle personnel reste indépendant (MOD-20)
     assert m.get("/api/templates/mine").json()["templates"][0]["name"] == "Type"
-    actions = {(l.entity, l.action) for l in db.scalars(select(AuditLog))}
+    actions = {(log.entity, log.action) for log in db.scalars(select(AuditLog))}
     assert {("template", "create"), ("template", "propose"), ("template", "decision"), ("template", "update")} <= actions
 
 

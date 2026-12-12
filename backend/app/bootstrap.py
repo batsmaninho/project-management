@@ -132,14 +132,16 @@ def seed_demo(db: Session) -> None:
         (g3, "Bascule en production", "todo", people[0], "2027-05-11", "2027-05-11", None, None, [7], True),
     ]
     created: list[Item] = []
-    for pos, (group, name, st, person, start, end, planned, spent, deps, milestone) in enumerate(rows, start=1):
+    for pos, (group, name, st, person, t_start, t_end, t_planned, t_spent, deps, milestone) in enumerate(
+        rows, start=1
+    ):
         values = {
             str(status_col.id): st,
             str(person_col.id): person.id,
-            str(tl_col.id): {"start": start, "end": end},
+            str(tl_col.id): {"start": t_start, "end": t_end},
         }
-        if planned is not None:
-            values[str(planned_col.id)], values[str(spent_col.id)] = planned, spent
+        if t_planned is not None:
+            values[str(planned_col.id)], values[str(spent_col.id)] = t_planned, t_spent
         if deps:
             values[str(dep_col.id)] = [created[d].id for d in deps]
         item = Item(

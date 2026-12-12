@@ -86,7 +86,7 @@ def test_permissions(make_user, login):
     assert viewer.post(f"/api/boards/{board['id']}/items", json=new_item).status_code == 403
     outsider = login("outsider@ex.fr")
     assert outsider.get(f"/api/boards/{board['id']}").status_code == 404
-    assert outsider.get(f"/api/workspaces").json() == []
+    assert outsider.get("/api/workspaces").json() == []
     item = c.post(f"/api/boards/{board['id']}/items", json=new_item).json()
     assert outsider.patch(f"/api/items/{item['id']}", json={"name": "piraté"}).status_code == 404
     assert outsider.get(f"/api/boards/{board['id']}/export.xlsx").status_code == 404
@@ -112,7 +112,7 @@ def test_delete_status_label_and_column_cleans_values(make_user, login):
         f"/api/boards/{board['id']}/items",
         json={"group_id": board["groups"][0]["id"], "name": "x", "values": {key: "stuck"}},
     ).json()
-    labels = [l for l in status_col["settings"]["labels"] if l["id"] != "stuck"]
+    labels = [lab for lab in status_col["settings"]["labels"] if lab["id"] != "stuck"]
     assert c.patch(f"/api/columns/{status_col['id']}", json={"labels": labels}).status_code == 200
     full = c.get(f"/api/boards/{board['id']}").json()
     assert key not in next(i for i in full["items"] if i["id"] == item["id"])["values"]

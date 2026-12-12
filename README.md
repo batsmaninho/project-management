@@ -36,6 +36,17 @@ cd frontend && npm install && npm run dev
 
 Tests de l'API : `cd backend && .venv/bin/pytest` (base PostgreSQL `app_test`).
 
+## Qualité du code
+
+[MegaLinter](https://megalinter.io) analyse le dépôt (Python, CSS, Markdown, Docker, secrets, vulnérabilités
+des dépendances) selon `.mega-linter.yml`, sans rien modifier. Depuis la racine du dépôt (Docker requis) :
+
+```bash
+docker run --rm -v "$(pwd):/tmp/lint" oxsecurity/megalinter-cupcake:v8
+```
+
+Les rapports sont écrits dans `megalinter-reports/` (ignoré par git). Sous PowerShell, remplacer `$(pwd)` par `${PWD}`.
+
 ## Captures
 
 | | |
