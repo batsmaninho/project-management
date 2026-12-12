@@ -15,6 +15,9 @@ export default function Layout({ user, children }: { user: User; children: React
   const [open, setOpen] = useState(false);
   const [dialog, setDialog] = useState<ReactNode>(null);
   const close = () => setDialog(null);
+  // UI-02 : sur téléphone, ouvrir une fenêtre depuis le menu latéral referme ce menu
+  // UI-05 : ouvrir une fenêtre depuis le menu referme le menu (téléphone)
+  const openDialog = (n: ReactNode) => { setOpen(false); setDialog(n); };
 
   async function logout() {
     await api("/auth/logout", { method: "POST" });
@@ -28,6 +31,7 @@ export default function Layout({ user, children }: { user: User; children: React
         <button onClick={() => setOpen(!open)} aria-label="Menu">☰</button>
         <strong>Project</strong>
       </div>
+      {open && <div className="sidebar-backdrop" onClick={() => setOpen(false)} aria-hidden="true" />}
       <nav className={`sidebar${open ? " open" : ""}`} onClick={(e) => (e.target as HTMLElement).tagName === "A" && setOpen(false)}>
         <div className="brand">◆ Project</div>
 
@@ -40,10 +44,10 @@ export default function Layout({ user, children }: { user: User; children: React
         <div className="section">
           Espaces
           <button className="ghost" style={{ color: "inherit", padding: "0 6px" }} title="Nouvel espace"
-            onClick={() => setDialog(<NewWorkspaceDialog onClose={close} />)}>＋</button>
+            onClick={() => openDialog(<NewWorkspaceDialog onClose={close} />)}>＋</button>
         </div>
         {workspaces.data?.map((ws) => (
-          <WorkspaceEntry key={ws.id} ws={ws} pathname={location.pathname} openDialog={setDialog} close={close} />
+          <WorkspaceEntry key={ws.id} ws={ws} pathname={location.pathname} openDialog={openDialog} close={close} />
         ))}
 
         <div className="footer">
