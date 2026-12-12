@@ -1,7 +1,7 @@
 """Espaces de travail, membres et création de tableaux."""
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.api.deps import audit, check_workspace, get_current_user
@@ -87,8 +87,10 @@ def delete_workspace(
 ):
     check_workspace(db, user, workspace_id, ROLE_OWNER)
     ws = db.get(Workspace, workspace_id)
-    audit(db, user, "delete", "workspace", ws.id, None, name=ws.name)
-    db.delete(ws)
+    # ESP-09 : supprime aussi les membres et tous les projets (éléments compris)
+    audit(db, user, "delete", "workspace", ws.id, None, name=ws.name, boards=len(ws.boards))
+    # Suppression en une requête : la base supprime le reste en cascade (clés ON DELETE CASCADE)
+    db.execute(delete(Workspace).where(Workspace.id == ws.id))
     db.commit()
 
 

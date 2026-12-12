@@ -3,7 +3,7 @@
 from datetime import date, datetime
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
 Role = Literal["owner", "member", "viewer"]
 Phase = Literal["idea", "framing", "execution", "closing", "done", "on_hold"]
@@ -68,7 +68,16 @@ class WorkspaceOut(ORM):
 
 
 class WorkspaceCreate(BaseModel):
+    # ESP-08 : nom non vide (les espaces seuls sont refusés)
     name: str = Field(min_length=1, max_length=255)
+
+    @field_validator("name")
+    @classmethod
+    def _strip_name(cls, v: str) -> str:
+        v = v.strip()
+        if not v:
+            raise ValueError("Le nom de l'espace ne peut pas être vide")
+        return v
 
 
 class MemberOut(BaseModel):
