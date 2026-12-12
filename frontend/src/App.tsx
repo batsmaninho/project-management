@@ -7,6 +7,7 @@ import PortfolioPage from "./pages/PortfolioPage";
 import AdminPage from "./pages/AdminPage";
 import AuditPage from "./pages/AuditPage";
 import PlatformAuditPage from "./pages/PlatformAuditPage";
+import TemplatesPage from "./pages/TemplatesPage";
 
 export default function App() {
   const me = useMe();
@@ -18,6 +19,7 @@ export default function App() {
         <Route path="/" element={<Home />} />
         <Route path="/boards/:id" element={<BoardPage />} />
         <Route path="/portfolios/:id" element={<PortfolioPage />} />
+        <Route path="/templates" element={<TemplatesPage />} />
         <Route path="/workspaces/:id/audit" element={<AuditPage />} />
         <Route path="/admin" element={me.data.is_superadmin ? <AdminPage /> : <Navigate to="/" />} />
         <Route path="/admin/audit" element={me.data.is_superadmin ? <PlatformAuditPage /> : <Navigate to="/" />} />

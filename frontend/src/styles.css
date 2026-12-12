@@ -383,3 +383,22 @@ table.grid th.drag-origin, table.grid td.drag-origin { background: #eef0f5 !impo
 .drop-bar { position: fixed; z-index: 999; pointer-events: none; border-radius: 2px; }
 .drop-bar.column { background: var(--primary); box-shadow: 0 0 0 1px #fff; }   /* ORD-12 */
 .drop-bar.group { box-shadow: 0 0 0 1px #fff; }                                   /* ORD-22 */
+
+/* ─── Spec 015 : duplication et modèles ─────────────────────────────────── */
+.seg button.active { background: var(--primary); color: #fff; }
+label.choice { display: flex; align-items: center; gap: 6px; font-weight: normal; margin: 4px 0; cursor: pointer; }
+label.choice input { width: auto; }
+.popover .submenu { padding-left: 14px; border-left: 2px solid var(--border); margin: 2px 0 4px 10px; }
+.template-list { max-height: 260px; overflow-y: auto; border: 1px solid var(--border); border-radius: 6px; padding: 4px 6px; margin-bottom: 12px; }
+.template-list .menu-label { margin-top: 6px; }
+.template-opt { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; text-align: left;
+  border: 1px solid transparent; background: transparent; padding: 6px 8px; border-radius: 6px; }
+.template-opt:hover { background: #eef1f8; }
+.template-opt.selected { background: #e5f0ff; border-color: var(--primary); }
+.sidebar .board-entry { position: relative; }
+.sidebar .board-entry .board-link { padding-right: 28px; }
+.sidebar .board-menu { position: absolute; right: 4px; top: 4px; visibility: hidden; border: none; background: transparent;
+  color: var(--sidebar-text); padding: 0 6px; }
+.sidebar .board-entry:hover .board-menu, .sidebar .board-menu:focus-visible { visibility: visible; }
+.sidebar .board-menu:hover { color: #fff; background: var(--sidebar-active); }
+@media (hover: none) { .sidebar .board-menu { visibility: visible; } }

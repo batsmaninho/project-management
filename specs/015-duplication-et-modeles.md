@@ -1,6 +1,6 @@
 # 015 — Duplication et modèles de groupes et de projets
 
-Statut : **Validée** — demande du propriétaire du 12/12/2026.
+Statut : **Implémentée** — demande du propriétaire du 12/12/2026.
 
 Complète les specs 002 (droits), 003 (tableaux), 004 (portefeuilles), 011 (sous-éléments),
 012 (charge), 013 (dates et dépendances) et 010 (interface).

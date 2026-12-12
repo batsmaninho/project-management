@@ -5,6 +5,7 @@ import { api, ROLE_LABEL, type User, type Workspace } from "../api";
 import { usePortfolios, useWorkspaces } from "../hooks";
 import { DeleteWorkspaceDialog, MembersDialog, NewProjectDialog, NewWorkspaceDialog, RenameWorkspaceDialog } from "./dialogs";
 import { Popover } from "./ui";
+import { DuplicateProjectDialog, SaveTemplateDialog } from "./templates";
 
 /** UI-01, UI-02 : barre latérale, repliable sur téléphone. */
 export default function Layout({ user, children }: { user: User; children: ReactNode }) {
@@ -40,6 +41,7 @@ export default function Layout({ user, children }: { user: User; children: React
           <NavLink key={p.id} to={`/portfolios/${p.id}`}>📊 {p.name}</NavLink>
         ))}
         {portfolios.data?.length === 0 && <div className="link small">Aucun portefeuille</div>}
+        <NavLink to="/templates">📋 Mes modèles</NavLink>{/* MOD-41 */}
 
         <div className="section">
           Espaces
@@ -99,11 +101,39 @@ function WorkspaceEntry({ ws, pathname, openDialog, close }: {
         )}
       </div>
       {ws.boards.map((b) => (
-        <NavLink key={b.id} to={`/boards/${b.id}`} className={({ isActive }) => `board-link${isActive || pathname === `/boards/${b.id}` ? " active" : ""}`}>
-          {b.name}
-        </NavLink>
+        <BoardEntry key={b.id} board={b} ws={ws} pathname={pathname} canEdit={canEdit} openDialog={openDialog} close={close} />
       ))}
       {ws.boards.length === 0 && <div className="link board-link small">Aucun projet</div>}
+    </div>
+  );
+}
+
+/** Projet dans la barre latérale, avec son menu « ⋯ » (DUP-10, MOD-01). */
+function BoardEntry({ board, ws, pathname, canEdit, openDialog, close }: {
+  board: { id: number; name: string }; ws: Workspace; pathname: string; canEdit: boolean;
+  openDialog: (n: ReactNode) => void; close: () => void;
+}) {
+  const [menu, setMenu] = useState(false);
+  return (
+    <div className="board-entry">
+      <NavLink to={`/boards/${board.id}`} className={({ isActive }) => `board-link${isActive || pathname === `/boards/${board.id}` ? " active" : ""}`}>
+        {board.name}
+      </NavLink>
+      {canEdit && (
+        <button className="board-menu" title="Options du projet" onClick={() => setMenu(true)}>⋯</button>
+      )}
+      {menu && (
+        <Popover onClose={() => setMenu(false)} style={{ right: 0, top: 30, color: "var(--text)", width: 230 }}>
+          <button className="opt" onClick={() => {
+            setMenu(false);
+            openDialog(<DuplicateProjectDialog board={{ ...board, workspace_id: ws.id }} onClose={close} />);
+          }}>⧉ Dupliquer le projet</button>
+          <button className="opt" onClick={() => {
+            setMenu(false);
+            openDialog(<SaveTemplateDialog kind="project" path={`/boards/${board.id}/template`} defaultName={board.name} onClose={close} />);
+          }}>📋 Enregistrer comme modèle</button>
+        </Popover>
+      )}
     </div>
   );
 }
