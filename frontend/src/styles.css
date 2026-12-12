@@ -311,6 +311,7 @@ table.grid tr.group-footer td.name-col { background: var(--bg); }
 
 .gantt-project { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 0 12px; }
 .gp-legend { padding: 0 14px 8px; }
+.gantt-project .warning-line { padding: 0 14px; } /* DEP-28 : même retrait que la légende */
 .gp-scroll { overflow-x: auto; }
 .gp-grid { display: grid; }
 .gp-corner { position: sticky; left: 0; z-index: 3; background: var(--panel); border-bottom: 1px solid var(--border); border-right: 1px solid var(--border); font-size: 13px; color: var(--muted); padding: 8px 12px; }
