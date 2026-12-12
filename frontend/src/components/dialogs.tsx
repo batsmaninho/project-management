@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { api, type UserBrief } from "../api";
+import { api, type UserBrief, type Workspace } from "../api";
 import { usePortfolios } from "../hooks";
 import { Avatar, Modal, UserSearch, useErrorToast } from "./ui";
 
@@ -24,6 +24,78 @@ export function NewWorkspaceDialog({ onClose }: { onClose: () => void }) {
         <input autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="Ex. : DSI, Direction des opérations" onKeyDown={(e) => e.key === "Enter" && name.trim() && save()} />
       </div>
       <p className="small muted">Vous en serez propriétaire et pourrez y inviter des collègues.</p>
+    </Modal>
+  );
+}
+
+/** UI-72 / ESP-08 : renommer un espace (propriétaires). */
+export function RenameWorkspaceDialog({ ws, onClose }: { ws: Workspace; onClose: () => void }) {
+  const qc = useQueryClient();
+  const onError = useErrorToast();
+  const [name, setName] = useState(ws.name);
+  const ok = !!name.trim() && name.trim() !== ws.name;
+  async function save() {
+    try {
+      await api(`/workspaces/${ws.id}`, { method: "PATCH", body: { name: name.trim() } });
+      await qc.invalidateQueries({ queryKey: ["workspaces"] });
+      onClose();
+    } catch (e) { onError(e); }
+  }
+  return (
+    <Modal title="Renommer l'espace" onClose={onClose}
+      footer={<><button onClick={onClose}>Annuler</button><button className="primary" disabled={!ok} onClick={save}>Renommer</button></>}>
+      <div className="field">
+        <label>Nom de l'espace</label>
+        <input autoFocus value={name} onChange={(e) => setName(e.target.value)} onFocus={(e) => e.target.select()}
+          onKeyDown={(e) => e.key === "Enter" && ok && save()} />
+      </div>
+    </Modal>
+  );
+}
+
+/** UI-73 / ESP-09 : supprimer un espace et ses projets, après avoir retapé son nom. */
+export function DeleteWorkspaceDialog({ ws, onClose }: { ws: Workspace; onClose: () => void }) {
+  const qc = useQueryClient();
+  const navigate = useNavigate();
+  const onError = useErrorToast();
+  const [typed, setTyped] = useState("");
+  const [busy, setBusy] = useState(false);
+  const ok = typed === ws.name && !busy;
+  const n = ws.boards.length;
+  async function remove() {
+    setBusy(true);
+    try {
+      await api(`/workspaces/${ws.id}`, { method: "DELETE" });
+    } catch (e) {
+      setBusy(false);
+      onError(e);
+      return;
+    }
+    for (const b of ws.boards) qc.removeQueries({ queryKey: ["board", b.id] });
+    await qc.invalidateQueries({ queryKey: ["workspaces"] });
+    await qc.invalidateQueries({ queryKey: ["portfolio"] });
+    await qc.invalidateQueries({ queryKey: ["portfolios"] });
+    onClose();
+    navigate("/");
+  }
+  return (
+    <Modal title="Supprimer l'espace" onClose={onClose}
+      footer={<><button onClick={onClose}>Annuler</button><button className="primary danger-bg" disabled={!ok} onClick={remove}>Supprimer définitivement</button></>}>
+      <p>
+        L'espace <strong>« {ws.name} »</strong>, ses membres et{" "}
+        <strong>{n === 0 ? "aucun projet" : n === 1 ? "son projet" : `ses ${n} projets`}</strong>{" "}
+        seront supprimés définitivement{n > 0 ? ", et retirés des portefeuilles" : ""}. Cette action est irréversible.
+      </p>
+      {n > 0 && (
+        <ul className="small">
+          {ws.boards.map((b) => <li key={b.id}>{b.name}</li>)}
+        </ul>
+      )}
+      <div className="field">
+        <label>Pour confirmer, tapez le nom de l'espace : <strong>{ws.name}</strong></label>
+        <input autoFocus value={typed} onChange={(e) => setTyped(e.target.value)}
+          onKeyDown={(e) => e.key === "Enter" && ok && remove()} />
+      </div>
     </Modal>
   );
 }

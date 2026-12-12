@@ -3,7 +3,7 @@ import { Link, NavLink, useLocation } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { api, ROLE_LABEL, type User, type Workspace } from "../api";
 import { usePortfolios, useWorkspaces } from "../hooks";
-import { MembersDialog, NewProjectDialog, NewWorkspaceDialog } from "./dialogs";
+import { DeleteWorkspaceDialog, MembersDialog, NewProjectDialog, NewWorkspaceDialog, RenameWorkspaceDialog } from "./dialogs";
 import { Popover } from "./ui";
 
 /** UI-01, UI-02 : barre latérale, repliable sur téléphone. */
@@ -80,6 +80,16 @@ function WorkspaceEntry({ ws, pathname, openDialog, close }: {
             }}>👥 Membres</button>
             {ws.role === "owner" && (
               <Link className="opt" to={`/workspaces/${ws.id}/audit`} onClick={() => setMenu(false)}>🕘 Journal</Link>
+            )}
+            {ws.role === "owner" && (
+              <button className="opt" onClick={() => { setMenu(false); openDialog(<RenameWorkspaceDialog ws={ws} onClose={close} />); }}>
+                ✏️ Renommer
+              </button>
+            )}
+            {ws.role === "owner" && (
+              <button className="opt danger" onClick={() => { setMenu(false); openDialog(<DeleteWorkspaceDialog ws={ws} onClose={close} />); }}>
+                🗑 Supprimer l'espace
+              </button>
             )}
           </Popover>
         )}

@@ -21,6 +21,8 @@ Un **espace de travail** regroupe des projets (tableaux) et des membres (ex. « 
 - ESP-05 : Un espace garde toujours au moins un propriétaire.
 - ESP-06 : L'annuaire (`/api/users/search`) liste les comptes actifs, comme l'annuaire de l'entreprise.
 - ESP-07 : Le rôle d'administrateur de la plateforme ne donne pas accès aux espaces dont on n'est pas membre.
+- ESP-08 : Le propriétaire peut **renommer** l'espace (nom non vide). (Décision du 12/12/2026.)
+- ESP-09 : Le propriétaire peut **supprimer** l'espace, même s'il contient des projets : l'espace, ses membres et **tous ses projets** (éléments compris) sont supprimés définitivement, et ces projets disparaissent des portefeuilles. La suppression est inscrite au journal d'audit. Un membre ou un lecteur ne peut ni renommer ni supprimer (403). (Décision du 12/12/2026.)
 
 ## Questions ouvertes
 

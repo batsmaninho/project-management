@@ -36,6 +36,7 @@ button {
 button:hover { background: #eef1f8; }
 button.primary { background: var(--primary); border-color: var(--primary); color: #fff; }
 button.primary:hover { background: var(--primary-hover); }
+button.primary.danger-bg { background: var(--danger); border-color: var(--danger); }
 button.danger { color: var(--danger); }
 button.ghost { border-color: transparent; background: transparent; }
 button.ghost:hover { background: #eef1f8; }
@@ -233,6 +234,9 @@ table.list td.link { color: var(--primary); font-weight: 500; }
 
 .sidebar .popover a.opt, .sidebar .popover button.opt { color: var(--text); white-space: nowrap; }
 .sidebar .popover a.opt:hover { background: #eef1f8; color: var(--text); }
+.sidebar .ws-name .popover .opt { padding: 7px 10px; font-weight: 400; }
+.sidebar .ws-name .popover button.opt:hover { background: #eef1f8; color: var(--text); }
+.sidebar .popover button.opt.danger, .sidebar .ws-name .popover button.opt.danger:hover { color: var(--danger); }
 .editable { cursor: text; border-radius: 4px; padding: 2px 4px; margin-left: -4px; }
 .editable:hover { outline: 1px dashed var(--border); }
 
