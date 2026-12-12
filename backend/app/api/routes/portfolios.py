@@ -27,6 +27,7 @@ from app.api.schemas import (
     PortfolioSummary,
     PortfolioUpdate,
     ProjectFields,
+    UserBrief,
 )
 from app.core.database import get_db
 from app.core.models import (
@@ -213,7 +214,7 @@ def get_portfolio(
 ):
     """PORT-36, PORT-41, PORT-43."""
     role = check_portfolio(db, user, portfolio_id, PF_VIEWER)
-    pf = db.get(Portfolio, portfolio_id)
+    pf = db.get_one(Portfolio, portfolio_id)
     boards = db.scalars(
         select(Board)
         .where(Board.portfolio_id == portfolio_id)
@@ -249,7 +250,7 @@ def update_portfolio(
     db: Session = Depends(get_db),
 ):
     role = check_portfolio(db, user, portfolio_id, PF_MANAGER)
-    pf = db.get(Portfolio, portfolio_id)
+    pf = db.get_one(Portfolio, portfolio_id)
     changes = body.model_dump(exclude_unset=True, exclude_none=True)
     for key, value in changes.items():
         setattr(pf, key, value)
@@ -292,8 +293,10 @@ def list_pf_members(
         .where(PortfolioMember.portfolio_id == portfolio_id)
         .options(selectinload(PortfolioMember.user))
     ).all()
-    members.sort(key=lambda m: m.user.name.lower())
-    return [PortfolioMemberOut(user=m.user, role=m.role) for m in members]
+    return [
+        PortfolioMemberOut(user=UserBrief.model_validate(m.user), role=m.role)
+        for m in sorted(members, key=lambda m: m.user.name.lower())
+    ]
 
 
 def _manager_count(db: Session, portfolio_id: int) -> int:
@@ -301,7 +304,7 @@ def _manager_count(db: Session, portfolio_id: int) -> int:
         select(func.count()).where(
             PortfolioMember.portfolio_id == portfolio_id, PortfolioMember.role == PF_MANAGER
         )
-    )
+    ) or 0
 
 
 @router.put("/portfolios/{portfolio_id}/members", response_model=PortfolioMemberOut)
@@ -329,7 +332,7 @@ def set_pf_member(
         member.role = body.role
     audit(db, user, "set_member", "portfolio", portfolio_id, user_id=target.id, role=body.role)
     db.commit()
-    return PortfolioMemberOut(user=target, role=body.role)
+    return PortfolioMemberOut(user=UserBrief.model_validate(target), role=body.role)
 
 
 @router.delete("/portfolios/{portfolio_id}/members/{user_id}", status_code=204)

@@ -21,8 +21,13 @@ DISABLE_LINTERS:
   - JSON_PRETTIER
   - YAML_PRETTIER
 
-# mypy : analyse sans les dépendances (FastAPI, SQLAlchemy… vues comme « Any »).
-# Avec elles, mypy relève une cinquantaine d'écarts de typage ORM / Pydantic, à traiter à part.
+# mypy : dépendances installées pour que les types de FastAPI et SQLAlchemy soient connus.
+# Le chemin est absolu : la commande s'exécute dans l'environnement de mypy, hors du dépôt
+# (/github/workspace sur GitHub, /tmp/lint en local).
+PYTHON_MYPY_PRE_COMMANDS:
+  - command: pip install --quiet -r "${GITHUB_WORKSPACE:-/tmp/lint}/backend/requirements.txt"
+    venv: mypy
+
 # Le dossier backend/alembic masquerait le paquet alembic : les migrations sont exclues.
 PYTHON_MYPY_FILTER_REGEX_EXCLUDE: 'backend/alembic/'
 

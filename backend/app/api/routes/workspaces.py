@@ -11,8 +11,10 @@ from app.api.schemas import (
     BoardCreate,
     MemberOut,
     MemberSet,
+    UserBrief,
     WorkspaceCreate,
     WorkspaceOut,
+    brief,
 )
 from app.core.database import get_db
 from app.core.models import (
@@ -26,13 +28,14 @@ from app.core.models import (
     User,
     Workspace,
     WorkspaceMember,
+    WorkspaceRole,
 )
 from app.core.columns import default_settings
 
 router = APIRouter(prefix="/workspaces", tags=["workspaces"])
 
 
-def _out(ws: Workspace, role: str) -> WorkspaceOut:
+def _out(ws: Workspace, role: WorkspaceRole) -> WorkspaceOut:
     return WorkspaceOut(
         id=ws.id,
         name=ws.name,
@@ -74,7 +77,7 @@ def rename_workspace(
     db: Session = Depends(get_db),
 ):
     role = check_workspace(db, user, workspace_id, ROLE_OWNER)
-    ws = db.get(Workspace, workspace_id)
+    ws = db.get_one(Workspace, workspace_id)
     ws.name = body.name
     audit(db, user, "update", "workspace", ws.id, ws.id, name=ws.name)
     db.commit()
@@ -86,7 +89,7 @@ def delete_workspace(
     workspace_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)
 ):
     check_workspace(db, user, workspace_id, ROLE_OWNER)
-    ws = db.get(Workspace, workspace_id)
+    ws = db.get_one(Workspace, workspace_id)
     # ESP-09 : supprime aussi les membres et tous les projets (éléments compris)
     audit(db, user, "delete", "workspace", ws.id, None, name=ws.name, boards=len(ws.boards))
     # Suppression en une requête : la base supprime le reste en cascade (clés ON DELETE CASCADE)
@@ -107,8 +110,10 @@ def list_members(
         .where(WorkspaceMember.workspace_id == workspace_id)
         .options(selectinload(WorkspaceMember.user))
     ).all()
-    members.sort(key=lambda m: m.user.name.lower())
-    return [MemberOut(user=m.user, role=m.role) for m in members]
+    return [
+        MemberOut(user=UserBrief.model_validate(m.user), role=m.role)
+        for m in sorted(members, key=lambda m: m.user.name.lower())
+    ]
 
 
 def _owner_count(db: Session, workspace_id: int) -> int:
@@ -116,7 +121,7 @@ def _owner_count(db: Session, workspace_id: int) -> int:
         select(func.count()).where(
             WorkspaceMember.workspace_id == workspace_id, WorkspaceMember.role == ROLE_OWNER
         )
-    )
+    ) or 0
 
 
 @router.put("/{workspace_id}/members", response_model=MemberOut)
@@ -147,7 +152,7 @@ def set_member(
         action = "set_role"
     audit(db, user, action, "workspace", workspace_id, workspace_id, user_id=target.id, role=body.role)
     db.commit()
-    return MemberOut(user=target, role=body.role)
+    return MemberOut(user=UserBrief.model_validate(target), role=body.role)
 
 
 @router.delete("/{workspace_id}/members/{user_id}", status_code=204)
@@ -240,7 +245,7 @@ def workspace_audit(
     users = {u.id: u for u in db.scalars(select(User).where(User.id.in_({log.user_id for log in logs if log.user_id})))}
     return [
         AuditOut(
-            id=log.id, at=log.at, user=users.get(log.user_id), entity=log.entity,
+            id=log.id, at=log.at, user=brief(users.get(log.user_id) if log.user_id else None), entity=log.entity,
             entity_id=log.entity_id, action=log.action, details=log.details,
         )
         for log in logs
