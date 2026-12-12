@@ -16,6 +16,8 @@ docker compose up --build
 
 Ouvrir http://localhost:8000 et se connecter avec `INITIAL_ADMIN_EMAIL` / `INITIAL_ADMIN_PASSWORD`.
 
+Sous Windows, pas à pas : [docs/lancer-en-local-windows.md](docs/lancer-en-local-windows.md).
+
 - `SEED_DEMO=true` crée au premier démarrage un espace, trois projets et un portefeuille de démonstration.
 - Phase exploratoire : après un changement de schéma, `docker compose down -v` repart d'une base vide.
 - Derrière un proxy d'entreprise ou un registre interne : voir les options en tête de `backend/Dockerfile`
