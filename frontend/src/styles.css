@@ -311,6 +311,7 @@ table.grid tr.group-footer td.name-col { background: var(--bg); }
 
 .gantt-project { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 0 12px; }
 .gp-legend { padding: 0 14px 8px; }
+.gantt-project .warning-line { padding: 0 14px; } /* DEP-28 : même retrait que la légende */
 .gp-scroll { overflow-x: auto; }
 .gp-grid { display: grid; }
 .gp-corner { position: sticky; left: 0; z-index: 3; background: var(--panel); border-bottom: 1px solid var(--border); border-right: 1px solid var(--border); font-size: 13px; color: var(--muted); padding: 8px 12px; }
@@ -361,6 +362,8 @@ table.grid tr.group-footer td.name-col { background: var(--bg); }
 .gp-milestone.highlight { box-shadow: 0 0 0 2px #a25ddc, 0 0 0 4px rgba(162, 93, 220, 0.25); }
 /* Un menu ouvert dans une cellule « collante » passe au-dessus des lignes suivantes */
 table.grid td:has(.popover), table.grid th:has(.popover) { z-index: 6; }
+/* UI-38 : un menu ouvert dans un groupe passe devant les titres collants des groupes suivants (UI-37) */
+.board-scroll .group:has(.popover) { position: relative; z-index: 7; }
 table.grid td .cell.timeline .duration { margin-left: 8px; font-size: 11px; color: var(--muted); background: #eef1f8; border-radius: 8px; padding: 1px 6px; }
 table.grid td .cell.timeline .placeholder { color: #b5b8c6; font-size: 12.5px; }
 table.grid tr:hover td .cell.timeline .placeholder { color: var(--muted); }
