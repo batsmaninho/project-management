@@ -43,4 +43,4 @@ reportée dans la spec, puis codée.
 | [011-sous-elements.md](011-sous-elements.md) | Sous-éléments des tâches | Implémentée |
 | [012-charge.md](012-charge.md) | Charge des tâches et des projets | Implémentée |
 | [013-dates-et-dependances.md](013-dates-et-dependances.md) | Début / fin, jalons, dépendances | Implémentée |
-| [014-deploiement-fly.md](014-deploiement-fly.md) | Mise en ligne de démonstration sur Fly.io | Brouillon |
+| [014-deploiement-fly.md](014-deploiement-fly.md) | Mise en ligne de démonstration sur Fly.io | Validée |

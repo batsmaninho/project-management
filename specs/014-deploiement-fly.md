@@ -1,6 +1,6 @@
 # 014 — Mise en ligne de démonstration sur Fly.io
 
-Statut : **Brouillon**
+Statut : **Validée** (réponses du propriétaire du 12/12/2026)
 
 Objectif : pouvoir ouvrir l'application dans un navigateur, à une adresse publique, pour la montrer et la tester, en suivant la même méthode que pour Clario.
 Ce n'est **pas** l'hébergement cible : celui-ci reste à décider avec la DSI (VIS-13).
@@ -10,12 +10,13 @@ Ce n'est **pas** l'hébergement cible : celui-ci reste à décider avec la DSI (
 - FLY-01 : L'application est déployée sur **Fly.io**, région **Paris (`cdg`)**, pour que les données restent en France (VIS-14).
 - FLY-02 : On déploie **l'image Docker existante** (`backend/Dockerfile`) sans la modifier. Les migrations Alembic sont appliquées à chaque démarrage, comme aujourd'hui.
 - FLY-03 : Un fichier `fly.toml` à la racine du dépôt décrit l'application : nom, région, port 8000, HTTPS obligatoire, vérification de santé sur `/api/health`, une machine toujours allumée.
-- FLY-04 : La base est une **base PostgreSQL hébergée sur Fly.io**, dans la même région, reliée à l'application.
+- FLY-04 : La base est une **base PostgreSQL « Fly Postgres »** (gérée par nous, sauvegardes à notre charge), dans la même région, reliée à l'application avec `flyctl postgres attach`.
+- FLY-05 : Nom de l'application : **`project-eti`**, soit l'adresse `https://project-eti.fly.dev`.
 
 ## Configuration et secrets
 
-- FLY-10 : `fly.toml` contient seulement les réglages non secrets : `APP_ENV=production`, `AUTH_MODE=local`.
-- FLY-11 : Les secrets sont rangés dans Fly.io (`flyctl secrets set`), **jamais dans le dépôt** : `SECRET_KEY`, `DATABASE_URL`, `INITIAL_ADMIN_EMAIL`, `INITIAL_ADMIN_PASSWORD`.
+- FLY-10 : `fly.toml` contient seulement les réglages non secrets : `APP_ENV=production`, `AUTH_MODE=local`, `SEED_DEMO=true` (projets d'exemple créés au premier démarrage, base vide).
+- FLY-11 : Les secrets sont rangés dans Fly.io (`flyctl secrets set`), **jamais dans le dépôt** : `SECRET_KEY`, `DATABASE_URL`, `INITIAL_ADMIN_EMAIL`, `INITIAL_ADMIN_PASSWORD`, `SITE_USER`, `SITE_PASSWORD` (FLY-32).
 - FLY-12 : L'application démarre même si l'adresse de base de données fournie par Fly.io commence par `postgres://` : elle la convertit pour SQLAlchemy (`postgresql+psycopg://`).
 
 ## Déploiement
@@ -25,8 +26,11 @@ Ce n'est **pas** l'hébergement cible : celui-ci reste à décider avec la DSI (
 
 ## Accès
 
-- FLY-30 : Le site est accessible à toute personne qui a l'adresse ; seule la connexion de l'application protège les données (spec 001).
+- FLY-30 : L'adresse est publique, mais **pas d'accès extérieur sans mot de passe** : avant même la page de connexion de l'application (spec 001), le navigateur demande un identifiant et un mot de passe de site (FLY-32).
 - FLY-31 : Le premier administrateur est créé au démarrage à partir des secrets `INITIAL_ADMIN_*`.
+- FLY-32 : **Protection du site** : si `SITE_USER` et `SITE_PASSWORD` sont définis, toute requête doit porter cet identifiant et ce mot de passe (authentification HTTP « Basic »). Sinon, réponse 401 et le navigateur affiche sa fenêtre de saisie. Seule exception : `/api/health`, pour la vérification de santé de Fly.io. Si ces variables ne sont pas définies (développement, tests), rien ne change.
+- FLY-33 : En production (`APP_ENV=production`), l'application refuse de démarrer si un seul des deux est défini.
+- FLY-34 : La comparaison de l'identifiant et du mot de passe se fait en temps constant.
 
 ## Hors périmètre
 
@@ -34,9 +38,10 @@ Ce n'est **pas** l'hébergement cible : celui-ci reste à décider avec la DSI (
 - Déploiement automatique depuis GitHub, environnements multiples (recette / production).
 - Nom de domaine personnalisé.
 
-## Questions ouvertes
+## Décisions (12/12/2026)
 
-1. **Base PostgreSQL** : Fly.io propose une base gérée par Fly (« Managed Postgres », sauvegardes et maintenance assurées, plus chère) ou une base que l'on gère soi-même (« Fly Postgres », moins chère, sauvegardes à notre charge). Pour une démonstration, la seconde suffit. Laquelle ?
-2. **Données de démonstration** : faut-il activer `SEED_DEMO` pour que le site contienne des projets d'exemple dès le premier démarrage ?
-3. **Nom de l'application** (et donc de l'adresse `https://<nom>.fly.dev`) : proposition `project-eti`.
-4. **Fly.io est une société américaine**, même si les données sont stockées à Paris. Pour une démonstration avec des données fictives, est-ce acceptable au regard de VIS-14 ?
+1. Base PostgreSQL gérée par nous (« Fly Postgres ») : FLY-04.
+2. Données de démonstration activées : FLY-10.
+3. Nom de l'application `project-eti` : FLY-05.
+4. Fly.io (société américaine, données à Paris) acceptable pour une démonstration avec des données fictives : aucune donnée réelle n'y est saisie.
+5. Pas d'accès extérieur sans mot de passe : FLY-30, FLY-32 à FLY-34.
