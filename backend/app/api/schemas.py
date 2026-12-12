@@ -4,6 +4,9 @@ from datetime import date, datetime
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
+from pydantic_core import PydanticCustomError
+
+from app.core.security import PASSWORD_TOO_LONG, password_too_long
 
 Role = Literal["owner", "member", "viewer"]
 Phase = Literal["idea", "framing", "execution", "closing", "done", "on_hold"]
@@ -38,11 +41,23 @@ class LoginIn(BaseModel):
     password: str
 
 
+def _check_password_bytes(v: str) -> str:
+    """AUTH-12 : 72 octets maximum (limite de bcrypt)."""
+    if password_too_long(v):
+        raise PydanticCustomError("password_too_long", PASSWORD_TOO_LONG)
+    return v
+
+
 class UserCreate(BaseModel):
     email: EmailStr
     name: str = Field(min_length=1, max_length=255)
     password: str = Field(min_length=10, max_length=200)
     is_superadmin: bool = False
+
+    @field_validator("password")
+    @classmethod
+    def _password_bytes(cls, v: str) -> str:
+        return _check_password_bytes(v)
 
 
 class UserUpdate(BaseModel):
@@ -50,6 +65,11 @@ class UserUpdate(BaseModel):
     password: str | None = Field(default=None, min_length=10, max_length=200)
     is_active: bool | None = None
     is_superadmin: bool | None = None
+
+    @field_validator("password")
+    @classmethod
+    def _password_bytes(cls, v: str | None) -> str | None:
+        return v if v is None else _check_password_bytes(v)
 
 
 # ─── Espaces de travail ─────────────────────────────────────────────────────
@@ -76,7 +96,7 @@ class WorkspaceCreate(BaseModel):
     def _strip_name(cls, v: str) -> str:
         v = v.strip()
         if not v:
-            raise ValueError("Le nom de l'espace ne peut pas être vide")
+            raise PydanticCustomError("blank_name", "Le nom de l'espace ne peut pas être vide")
         return v
 
 

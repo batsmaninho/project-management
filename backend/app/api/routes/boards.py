@@ -1,6 +1,7 @@
 """Tableaux : colonnes, groupes, éléments et export Excel."""
 
 import io
+import re
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -543,15 +544,21 @@ def _safe_cell(value: Any) -> Any:
     return value
 
 
+def _sheet_title(name: str) -> str:
+    """Nom d'onglet Excel valide : sans / \\ ? * [ ] :, 31 caractères, sans apostrophe aux bords."""
+    title = re.sub(r"[/\\?*\[\]:]", "-", name)[:31].strip().strip("'").strip()
+    return title or "Tableau"
+
+
 @router.get("/boards/{board_id}/export.xlsx")
 def export_board(board_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     board = get_board_checked(db, user, board_id, ROLE_VIEWER)
     users = {u.id: u.name for u in _member_users(db, board.workspace_id)}
     wb = Workbook()
     ws = wb.active
-    ws.title = board.name[:31] or "Tableau"
+    ws.title = _sheet_title(board.name)
     header = ["Groupe", "Élément"] + [c.title for c in board.columns]
-    ws.append(header)
+    ws.append([_safe_cell(v) for v in header])  # EXP-03 : en-têtes compris
     for cell in ws[1]:
         cell.font = Font(bold=True, color="FFFFFF")
         cell.fill = PatternFill("solid", fgColor="323338")
