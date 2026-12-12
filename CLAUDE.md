@@ -10,6 +10,18 @@
 - Chaque test cite l'identifiant de l'exigence qu'il vérifie (ex. `# PORT-10`).
 - Après implémentation, passer le statut de la spec à `Implémentée` et mettre à jour `specs/README.md`.
 
+## Tests : traçabilité et preuve
+
+Le propriétaire ne relit pas le code : il valide les specs, puis teste dans l'interface après fusion. Les tests sont donc le seul filet contre les régressions, et il doit pouvoir les juger **en lisant du français**.
+
+- **Traçabilité** : `python scripts/tracabilite.py` doit passer avant toute PR. Toute exigence d'une spec doit être citée dans un test, sauf la vision (VIS-*), le hors-périmètre, et les lacunes connues de `specs/exigences-sans-test.txt`.
+- Cette liste ne fait que raccourcir : une exigence qui reçoit un test en est retirée. Y ajouter une exigence demande une raison écrite et l'accord du propriétaire.
+- **Section « Ce que vérifient les tests »** dans la description de chaque PR qui ajoute ou modifie des tests sur un **sujet sensible** : droits d'accès, connexion et sécurité, export, calculs (planning, avancement, météo, charge), suppressions et duplications. Pour chaque exigence :
+  - le scénario du test en français, avec des valeurs précises (qui fait quoi, résultat attendu) ;
+  - ce que la spec dit et que le test **ne vérifie pas**, dit franchement ;
+  - la **preuve par la casse** : casser volontairement le code de l'exigence, constater que le test échoue, puis remettre le code. Indiquer le résultat.
+- Les PR qui ne touchent que l'affichage n'ont pas cette section : elles sont vérifiées dans le navigateur, avec une capture, avant d'ouvrir la PR.
+
 ## Stack
 
 - Back-end : FastAPI + SQLAlchemy 2 + Alembic + PostgreSQL (`backend/`)
@@ -19,6 +31,7 @@
 ## Commandes
 
 - Tests back-end : `cd backend && pytest`
+- Traçabilité spec ↔ tests : `python scripts/tracabilite.py` (`--detail` liste les exigences sans test)
 - Migrations : `cd backend && alembic revision --autogenerate -m "..."` puis `alembic upgrade head`
 - Lancer l'API : `cd backend && uvicorn app.main:app --reload`
 - Interface en développement : `cd frontend && npm run dev` (vérification des types : `npx tsc -b`)

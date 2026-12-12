@@ -7,7 +7,7 @@
 1. **Écrire ou modifier la spec** (vous, ou Claude sur votre demande) dans un fichier de ce dossier.
 2. **Valider** : passer le statut du fichier à `Validée`.
 3. **Implémenter** : Claude code ce qui est décrit, et seulement ça.
-4. **Tester** : chaque exigence a un identifiant (ex. `PORT-03`) cité dans les tests qui la vérifient.
+4. **Tester** : chaque exigence a un identifiant (ex. `PORT-03`) cité dans les tests qui la vérifient. `python scripts/tracabilite.py` le contrôle ; les lacunes connues sont listées dans [exigences-sans-test.txt](exigences-sans-test.txt).
 5. **Clore** : le statut passe à `Implémentée`.
 
 Si, pendant le développement, une spec s'avère floue, incomplète ou contradictoire,
