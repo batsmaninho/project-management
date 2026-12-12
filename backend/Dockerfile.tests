@@ -1,0 +1,18 @@
+# Image des tests back-end : dépendances de développement seulement.
+# Le code n'est pas copié : docker-compose monte backend/ dans le conteneur,
+# les tests portent donc toujours sur le code actuel, sans reconstruire l'image.
+# Lancement : docker compose run --rm tests
+ARG PYTHON_IMAGE=python:3.13-slim
+FROM ${PYTHON_IMAGE}
+
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+WORKDIR /app/backend
+
+COPY requirements.txt requirements-dev.txt ./
+# Certificat d'un proxy d'entreprise, optionnel (comme dans backend/Dockerfile)
+RUN --mount=type=secret,id=extra_ca,required=false \
+    if [ -f /run/secrets/extra_ca ]; then export PIP_CERT=/run/secrets/extra_ca; fi \
+    && pip install --no-cache-dir --disable-pip-version-check --root-user-action=ignore -r requirements-dev.txt
+
+# -p no:cacheprovider : ne rien écrire dans le dossier backend/ du poste
+CMD ["python", "-m", "pytest", "-p", "no:cacheprovider"]
