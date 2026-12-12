@@ -12,6 +12,8 @@ Identité visuelle propre à l'outil, pas de copie de Monday. Nom provisoire : �
 - UI-02 : Sur téléphone, la barre latérale devient un menu repliable.
 - UI-03 : Interface en français, dates au format JJ/MM/AAAA.
 - UI-04 : Après connexion : premier portefeuille de l'utilisateur, sinon premier projet, sinon une page d'accueil qui invite à créer un espace.
+- UI-05 : Sur téléphone, le menu ouvert se referme en touchant l'écran à côté, ou dès qu'une fenêtre s'ouvre depuis le menu. (Décision du 12/12/2026.)
+- UI-06 : Sur téléphone, toute fenêtre tient dans la largeur et la hauteur de l'écran ; son en-tête avec le bouton de fermeture « ✕ » reste toujours visible. Un contenu plus large que l'écran (tableau, chronologie) défile latéralement à l'intérieur de la fenêtre au lieu d'être coupé. (Décision du 12/12/2026.)
 
 ## Connexion
 
