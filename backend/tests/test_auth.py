@@ -60,7 +60,7 @@ def test_admin_cannot_remove_own_rights(make_user, login):
 
 
 def test_rate_limit_counts_failures_per_account(make_user):
-    """Spec : AUTH-23"""
+    """Spec : AUTH-23 (même adresse IP, autre compte : pas bloqué)"""
     make_user("ok@ex.fr", "Ok")
     client = TestClient(app)
     for _ in range(12):  # les connexions réussies ne sont pas limitées
@@ -69,3 +69,42 @@ def test_rate_limit_counts_failures_per_account(make_user):
         client.post("/api/auth/login", json={"email": "x@ex.fr", "password": "nope"})
     # un autre compte, même adresse IP, n'est pas bloqué
     assert client.post("/api/auth/login", json={"email": "ok@ex.fr", "password": PASSWORD}).status_code == 200
+
+
+def test_rate_limit_per_email_and_ip(make_user):
+    """Spec : AUTH-23 : un attaquant ne bloque pas le titulaire du compte connecté depuis ailleurs"""
+    make_user("victime@ex.fr", "Victime")
+    attacker = TestClient(app, client=("10.0.0.66", 50000))
+    owner = TestClient(app, client=("10.0.0.7", 50000))
+    for _ in range(10):
+        assert attacker.post("/api/auth/login", json={"email": "victime@ex.fr", "password": "mauvais-mdp"}).status_code == 401
+    # L'attaquant est bloqué, même avec le bon mot de passe…
+    assert attacker.post("/api/auth/login", json={"email": "victime@ex.fr", "password": PASSWORD}).status_code == 429
+    # … mais le titulaire, depuis son poste, se connecte normalement
+    assert owner.post("/api/auth/login", json={"email": "victime@ex.fr", "password": PASSWORD}).status_code == 200
+    # La majuscule ne contourne pas la limite
+    assert attacker.post("/api/auth/login", json={"email": "VICTIME@ex.fr", "password": "x"}).status_code == 429
+
+
+def test_rate_limit_ip_from_declared_proxy_only(make_user, monkeypatch):
+    """Spec : AUTH-25 : X-Forwarded-For n'est cru que s'il vient d'un proxy déclaré"""
+    import uvicorn.middleware.proxy_headers as ph
+
+    make_user("user@ex.fr", "User")
+    proxied = ph.ProxyHeadersMiddleware(app, trusted_hosts="10.9.9.9")
+    proxy = TestClient(proxied, client=("10.9.9.9", 443))
+    for _ in range(10):
+        proxy.post("/api/auth/login", json={"email": "user@ex.fr", "password": "x"},
+                   headers={"X-Forwarded-For": "192.168.1.50"})
+    blocked = proxy.post("/api/auth/login", json={"email": "user@ex.fr", "password": PASSWORD},
+                         headers={"X-Forwarded-For": "192.168.1.50"})
+    other = proxy.post("/api/auth/login", json={"email": "user@ex.fr", "password": PASSWORD},
+                       headers={"X-Forwarded-For": "192.168.1.51"})
+    assert (blocked.status_code, other.status_code) == (429, 200)
+    # Un client non déclaré ne peut pas changer d'adresse en forgeant l'en-tête
+    direct = TestClient(proxied, client=("10.0.0.66", 50000))
+    for i in range(10):
+        direct.post("/api/auth/login", json={"email": "user@ex.fr", "password": "x"},
+                    headers={"X-Forwarded-For": f"172.16.0.{i}"})
+    assert direct.post("/api/auth/login", json={"email": "user@ex.fr", "password": PASSWORD},
+                       headers={"X-Forwarded-For": "172.16.0.99"}).status_code == 429

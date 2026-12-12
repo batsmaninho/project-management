@@ -25,7 +25,8 @@ Le mode est choisi par la variable `AUTH_MODE`.
 - AUTH-20 : Après connexion, la session est un jeton signé dans un cookie `HttpOnly`, `SameSite=Lax`, `Secure` en production.
 - AUTH-21 : Durée de session : `SESSION_HOURS` (10 h par défaut).
 - AUTH-22 : En production, l'application refuse de démarrer si `SECRET_KEY` n'est pas définie.
-- AUTH-23 : 10 tentatives de connexion maximum par adresse IP sur 5 minutes ; au-delà : erreur 429.
+- AUTH-23 : **10 échecs de connexion maximum par couple « e-mail + adresse IP » sur 5 minutes** ; au-delà : erreur 429 pour ce couple seulement. Ainsi, quelqu'un qui se trompe ou qui attaque un compte ne bloque que ses propres tentatives : le titulaire du compte, connecté depuis une autre adresse, et les collègues derrière le même proxy restent libres. Les connexions réussies ne comptent pas. (Décision du 12/12/2026, issue de l'audit : remplace « par adresse IP ».)
+- AUTH-25 : Derrière un reverse proxy, l'adresse IP retenue est celle du navigateur, transmise par le proxy dans l'en-tête `X-Forwarded-For`. Cet en-tête n'est pris en compte que s'il vient d'un proxy déclaré dans `FORWARDED_ALLOW_IPS` ; sinon, c'est l'adresse du proxy qui compte. (12/12/2026.)
 - AUTH-24 : Message d'erreur identique pour un e-mail inconnu et un mauvais mot de passe.
 
 ## Entra ID (à venir)
