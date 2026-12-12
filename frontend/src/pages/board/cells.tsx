@@ -168,45 +168,103 @@ function TimelineCell({ board, item, value, readOnly, onChange }: {
   );
 }
 
-/** DEP-20, DEP-41 : liste de recherche des tâches et jalons du projet. */
+/** DEP-42 : groupe de l'élément, puis groupes précédents (N-1, N-2…), puis groupes suivants. */
+export function dependencyGroups(board: Board, item: Item, query: string) {
+  const groups = [...board.groups].sort((a, b) => a.position - b.position);
+  const here = Math.max(0, groups.findIndex((g) => g.id === item.group_id));
+  const ordered = [groups[here], ...groups.slice(0, here).reverse(), ...groups.slice(here + 1)].filter(Boolean);
+  const q = query.trim().toLowerCase();
+  return ordered
+    .map((g) => ({
+      group: g,
+      items: board.items
+        .filter((i) => i.group_id === g.id && i.parent_id == null && i.id !== item.id && i.name.toLowerCase().includes(q))
+        .sort((a, b) => a.position - b.position),
+    }))
+    .filter((g) => g.items.length > 0);
+}
+
+/** Met en évidence le texte recherché dans le nom (DEP-42). */
+function Highlight({ text, query }: { text: string; query: string }) {
+  const q = query.trim();
+  const at = q ? text.toLowerCase().indexOf(q.toLowerCase()) : -1;
+  if (at < 0) return <>{text}</>;
+  return <>{text.slice(0, at)}<mark>{text.slice(at, at + q.length)}</mark>{text.slice(at + q.length)}</>;
+}
+
+/** DEP-20, DEP-41 à DEP-43 : choix des éléments dont celui-ci dépend. */
 function DependencyCell({ board, item, value, readOnly, onChange }: {
   board: Board; item: Item; value: number[]; readOnly: boolean; onChange: (v: unknown) => void;
 }) {
   const [editing, setEditing] = useState(false);
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<number[]>(value);
+  const [active, setActive] = useState<number | null>(null);
   const names = new Map(board.items.map((i) => [i.id, i]));
-  const candidates = board.items.filter((i) => i.parent_id == null && i.id !== item.id
-    && i.name.toLowerCase().includes(query.trim().toLowerCase()));
+  const sections = editing ? dependencyGroups(board, item, query) : [];
+  const flat = sections.flatMap((s) => s.items.map((i) => i.id));
+  const toggle = (id: number) => setSelected((sel) => (sel.includes(id) ? sel.filter((x) => x !== id) : [...sel, id]));
+  const close = () => setEditing(false);
+  const save = () => {
+    setEditing(false);
+    const same = selected.length === value.length && selected.every((x) => value.includes(x));
+    if (!same) onChange(selected.length ? selected : null);
+  };
+  const move = (step: number) => {
+    if (!flat.length) return;
+    const at = active == null ? -1 : flat.indexOf(active);
+    const next = flat[(at + step + flat.length) % flat.length];
+    setActive(next);
+    document.getElementById(`dep-opt-${item.id}-${next}`)?.scrollIntoView({ block: "nearest" });
+  };
+  const onKey = (e: React.KeyboardEvent) => {
+    if (e.key === "ArrowDown") { e.preventDefault(); move(1); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); move(-1); }
+    else if (e.key === "Enter") { e.preventDefault(); if (active != null) toggle(active); }
+    else if (e.key === "Escape") { e.preventDefault(); close(); }
+  };
   return (
     <div className="cell-wrap">
-      <div className={`cell deps${readOnly ? " readonly" : ""}`} onClick={() => { if (!readOnly) { setSelected(value); setQuery(""); setEditing(true); } }}>
+      <div className={`cell deps${readOnly ? " readonly" : ""}`} onClick={() => {
+        if (!readOnly) { setSelected(value); setQuery(""); setActive(null); setEditing(true); }
+      }}>
         {value.map((id) => {
           const target = names.get(id);
           return target ? <span key={id} className="chip" title={target.name}>{target.is_milestone ? "◆ " : ""}{target.name}</span> : null;
         })}
       </div>
       {editing && (
-        <Popover onClose={() => setEditing(false)} style={{ top: 40, left: "50%", transform: "translateX(-50%)", width: 280 }}>
-          <input autoFocus placeholder="Rechercher un élément" value={query} onChange={(e) => setQuery(e.target.value)} />
-          <div style={{ maxHeight: 220, overflowY: "auto", margin: "6px 0" }}>
-            {candidates.map((c) => (
-              <label key={c.id} className="opt row" style={{ margin: 0 }}>
-                <input type="checkbox" style={{ width: "auto" }} checked={selected.includes(c.id)}
-                  onChange={(e) => setSelected(e.target.checked ? [...selected, c.id] : selected.filter((x) => x !== c.id))} />
-                {c.is_milestone ? "◆ " : ""}{c.name}
-              </label>
+        <Popover onClose={close} style={{ top: 40, right: 0, width: 320 }}>
+          <input autoFocus placeholder="Rechercher un élément" value={query}
+            onChange={(e) => { setQuery(e.target.value); setActive(null); }} onKeyDown={onKey} />
+          <div className="dep-list" role="listbox" aria-multiselectable="true" onMouseLeave={() => setActive(null)}>
+            {sections.map(({ group, items }) => (
+              <div key={group.id}>
+                <div className="dep-group" style={{ borderLeftColor: group.color, color: group.color }}>
+                  {group.title}{group.id === item.group_id ? " · groupe actuel" : ""}
+                </div>
+                {items.map((c) => {
+                  const isSel = selected.includes(c.id);
+                  return (
+                    <div key={c.id} id={`dep-opt-${item.id}-${c.id}`} role="option" aria-selected={isSel}
+                      className={`dep-opt${isSel ? " selected" : ""}${active === c.id ? " active" : ""}`}
+                      onMouseEnter={() => setActive(c.id)} onClick={() => toggle(c.id)}>
+                      <span className="dep-name">{c.is_milestone ? "◆ " : ""}<Highlight text={c.name} query={query} /></span>
+                      {isSel && <span className="dep-check">✓</span>}
+                    </div>
+                  );
+                })}
+              </div>
             ))}
-            {!candidates.length && <div className="small muted" style={{ padding: 6 }}>Aucun élément</div>}
+            {!sections.length && <div className="small muted" style={{ padding: 8 }}>Aucun élément</div>}
           </div>
-          <p className="small muted">Doit être fini avant que « {item.name} » commence.</p>
+          <p className="small muted" style={{ margin: "6px 2px" }}>
+            {selected.length === 0 ? "Aucun élément sélectionné" : selected.length === 1 ? "1 élément sélectionné" : `${selected.length} éléments sélectionnés`}
+            {" "}· doivent être finis avant que « {item.name} » commence.
+          </p>
           <div className="row" style={{ justifyContent: "flex-end" }}>
-            <button onClick={() => setEditing(false)}>Annuler</button>
-            <button className="primary" onClick={() => {
-              setEditing(false);
-              const same = selected.length === value.length && selected.every((x) => value.includes(x));
-              if (!same) onChange(selected.length ? selected : null);
-            }}>Valider</button>
+            <button onClick={close}>Annuler</button>
+            <button className="primary" onClick={save}>Valider</button>
           </div>
         </Popover>
       )}

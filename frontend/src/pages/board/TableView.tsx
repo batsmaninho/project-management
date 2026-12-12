@@ -50,23 +50,28 @@ function GroupTable({ board, group, items, actions, readOnly, openDialog, closeD
 
   return (
     <div className="group">
-      <div className="group-title" style={{ color: group.color, position: "relative" }}>
+      <div className="group-title" style={{ color: group.color }}>
         <span className="caret" onClick={() => setCollapsed(!collapsed)}>{collapsed ? "▸" : "▾"}</span>
         <EditableText value={group.title} disabled={readOnly} onSave={(title) => actions.updateGroup(group.id, { title })} />
         <span className="group-count">{tasks.length} élément{tasks.length > 1 ? "s" : ""}</span>
         {!readOnly && <button className="ghost" onClick={() => setMenu(true)} title="Options du groupe">⋯</button>}
         {menu && (
-          <Popover onClose={() => setMenu(false)} style={{ top: 28, left: 0, color: "var(--text)", fontWeight: "normal", fontSize: 14 }}>
-            <div className="row wrap" style={{ padding: 6, gap: 6 }}>
+          <Popover onClose={() => setMenu(false)} style={{ top: 30, left: 0, color: "var(--text)", fontWeight: "normal", fontSize: 14, width: 236 }}>
+            <div className="menu-label">Couleur du groupe</div>
+            <div className="swatches">
               {GROUP_COLORS.map((c) => (
-                <span key={c} className="dot clickable" style={{ background: c, width: 20, height: 20 }}
-                  onClick={() => { setMenu(false); actions.updateGroup(group.id, { color: c }); }} />
+                <button key={c} className={`swatch${c === group.color ? " current" : ""}`} style={{ background: c, "--swatch": c } as React.CSSProperties}
+                  title={c === group.color ? "Couleur actuelle" : "Choisir cette couleur"} aria-label="Couleur du groupe"
+                  onClick={() => { setMenu(false); if (c !== group.color) actions.updateGroup(group.id, { color: c }); }}>
+                  {c === group.color ? "✓" : ""}
+                </button>
               ))}
             </div>
+            <div className="menu-sep" />
             <button className="opt danger" onClick={() => {
               setMenu(false);
               if (confirm(`Supprimer le groupe « ${group.title} » et ses ${items.length} élément(s) ?`)) actions.deleteGroup(group.id);
-            }}>Supprimer le groupe</button>
+            }}>🗑 Supprimer le groupe</button>
           </Popover>
         )}
       </div>

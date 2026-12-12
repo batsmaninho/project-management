@@ -35,6 +35,8 @@ Complète les specs 003 (colonnes), 004 (indicateurs), 011 (sous-éléments) et 
 
 - DEP-40 : Nouvel onglet **« Gantt »** sur le projet : une barre par élément (losange pour les jalons), regroupés par groupe, avec les flèches de dépendance. Déplacer ou étirer une barre modifie les dates et applique DEP-24, via la fenêtre d'impact (DEP-50).
 - DEP-41 : Dans la vue tableau, la colonne « Dépend de » se renseigne par une liste de recherche des éléments du projet.
+- DEP-42 : Dans cette liste, les éléments sont **regroupés par groupe**, sous le nom et la couleur du groupe, dans cet ordre : le **groupe de l'élément modifié**, puis les **groupes précédents du plus proche au plus lointain** (N-1, N-2…), puis les groupes suivants (N+1, N+2…). Dans un groupe, les éléments gardent l'ordre du tableau. Une recherche ne garde que les éléments dont le nom contient le texte saisi, **dans le même ordre**, et met en évidence le texte trouvé. (Décision du 12/12/2026.)
+- DEP-43 : **Pas de cases à cocher** : la ligne survolée (ou atteinte avec les flèches du clavier) est en **surbrillance** ; un clic (ou Entrée) sélectionne ou désélectionne l'élément ; les éléments sélectionnés sont mis en évidence (fond coloré et ✓). Le nombre d'éléments sélectionnés s'affiche en bas ; « Valider » enregistre, « Annuler » ou Échap ferme sans rien changer. (Décision du 12/12/2026.)
 
 ## Fenêtre d'impact
 
