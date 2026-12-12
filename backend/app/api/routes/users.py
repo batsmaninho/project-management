@@ -1,13 +1,15 @@
 """Comptes utilisateurs : annuaire (tous) et administration (administrateurs)."""
 
-from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import func, or_, select
+from typing import Literal
+
+from fastapi import APIRouter, Depends, HTTPException, Query, status
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.api.deps import audit, get_current_user, require_superadmin
-from app.api.schemas import UserBrief, UserCreate, UserOut, UserUpdate
+from app.api.schemas import AuditOut, UserBrief, UserCreate, UserOut, UserUpdate
 from app.core.database import get_db
-from app.core.models import User
+from app.core.models import AuditLog, User
 from app.core.security import hash_password
 
 router = APIRouter(tags=["users"])
@@ -73,3 +75,42 @@ def update_user(
     audit(db, admin, "update", "user", user.id, **changes)
     db.commit()
     return user
+
+
+# ─── Journal de la plateforme (AUD-06, AUD-07) ──────────────────────────────
+
+_LOGIN_ACTIONS = ("login", "login_failed", "login_blocked")
+# AUD-07 : seules ces entrées, toutes hors espace, forment le journal de la plateforme.
+# Les entrées d'un espace supprimé (workspace_id remis à NULL) n'y apparaissent donc pas.
+_PLATFORM_CATEGORIES = {
+    "connexions": and_(AuditLog.entity == "user", AuditLog.action.in_(_LOGIN_ACTIONS)),
+    "comptes": and_(AuditLog.entity == "user", AuditLog.action.in_(("create", "update"))),
+    "portefeuilles": AuditLog.entity == "portfolio",
+    "espaces": and_(AuditLog.entity == "workspace", AuditLog.action == "delete"),
+}
+AuditCategory = Literal["connexions", "comptes", "portefeuilles", "espaces"]
+
+
+@router.get("/admin/audit", response_model=list[AuditOut])
+def platform_audit(
+    category: AuditCategory | None = None,
+    before_id: int | None = None,
+    limit: int = Query(100, ge=1, le=500),
+    _: User = Depends(require_superadmin),
+    db: Session = Depends(get_db),
+):
+    """AUD-06 : journal de la plateforme, du plus récent au plus ancien (pagination par before_id)."""
+    scope = _PLATFORM_CATEGORIES[category] if category else or_(*_PLATFORM_CATEGORIES.values())
+    stmt = select(AuditLog).where(AuditLog.workspace_id.is_(None), scope)
+    if before_id is not None:
+        stmt = stmt.where(AuditLog.id < before_id)
+    logs = db.scalars(stmt.order_by(AuditLog.id.desc()).limit(limit)).all()
+    ids = {log.user_id for log in logs if log.user_id}
+    users = {u.id: u for u in db.scalars(select(User).where(User.id.in_(ids)))} if ids else {}
+    return [
+        AuditOut(
+            id=log.id, at=log.at, user=users.get(log.user_id), entity=log.entity,
+            entity_id=log.entity_id, action=log.action, details=log.details,
+        )
+        for log in logs
+    ]
