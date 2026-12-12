@@ -14,7 +14,7 @@ Le mode est choisi par la variable `AUTH_MODE`.
 
 - AUTH-10 : **Pas d'inscription libre.** Seul un administrateur crée des comptes.
 - AUTH-11 : Le premier administrateur est créé au démarrage à partir de `INITIAL_ADMIN_EMAIL` / `INITIAL_ADMIN_PASSWORD`, s'il n'existe pas.
-- AUTH-12 : Mot de passe : 10 caractères minimum, stocké haché (bcrypt).
+- AUTH-12 : Mot de passe : 10 caractères minimum et **72 octets maximum** (limite de bcrypt), stocké haché (bcrypt). Au-delà de 72 octets, la création ou la modification d'un compte est refusée avec un message clair, et une tentative de connexion échoue comme un mauvais mot de passe (AUTH-24). (Précision du 12/12/2026.)
 - AUTH-13 : L'e-mail est unique, sans tenir compte des majuscules.
 - AUTH-14 : Un administrateur peut renommer, désactiver, réactiver un compte, changer son mot de passe et ses droits d'administration.
 - AUTH-15 : Un administrateur ne peut pas retirer ses propres droits ni se désactiver.
