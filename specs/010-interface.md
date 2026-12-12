@@ -66,9 +66,12 @@ Identité visuelle propre à l'outil, pas de copie de Monday. Nom provisoire : �
 
 - UI-70 : Fenêtre « Membres » d'un espace : liste, ajout par recherche dans l'annuaire, choix du rôle, retrait (propriétaires).
 - UI-71 : Page « Journal » de l'espace (propriétaires).
-- UI-72 : Menu « ⋯ » de l'espace, pour les propriétaires : **« Renommer »** (fenêtre avec le nom actuel prérempli) et **« Supprimer l'espace »** (ESP-08, ESP-09).
+- UI-74 : Menu « ⋯ » de l'espace, pour les propriétaires : **« Renommer »** (fenêtre avec le nom actuel prérempli) et **« Supprimer l'espace »** (ESP-08, ESP-09).
 - UI-73 : La suppression d'un espace s'ouvre sur une fenêtre qui indique le nombre de projets supprimés avec lui, et demande de **retaper le nom exact de l'espace** : le bouton « Supprimer définitivement » reste inactif tant que le nom ne correspond pas. Après suppression, retour à l'accueil (UI-04). (Décision du 12/12/2026.)
 - UI-72 : Page Administration : comptes (création, désactivation, réinitialisation du mot de passe, droits d'administration) et portefeuilles (création avec premier gestionnaire, suppression).
+- UI-75 : Page **« Journal de la plateforme »** (AUD-06), ouverte depuis un bouton de la page Administration : tableau Date, Qui, Action, Objet, Détail ; filtre par catégorie ; bouton « Entrées plus anciennes » ; les échecs et blocages de connexion sont mis en évidence en rouge. (12/12/2026.)
+
+> UI-74 s'appelait par erreur UI-72 (doublon avec la page Administration), corrigé le 12/12/2026.
 
 ## Plus tard (hors v0)
 
