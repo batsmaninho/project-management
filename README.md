@@ -42,7 +42,7 @@ Tests de l'API : `cd backend && .venv/bin/pytest` (base PostgreSQL `app_test`).
 des dépendances) selon `.mega-linter.yml`, sans rien modifier. Depuis la racine du dépôt (Docker requis) :
 
 ```bash
-docker run --rm -v "$(pwd):/tmp/lint" oxsecurity/megalinter-cupcake:v8
+docker run --rm -v "$(pwd):/tmp/lint" ghcr.io/oxsecurity/megalinter-cupcake:v9.0.0
 ```
 
 Les rapports sont écrits dans `megalinter-reports/` (ignoré par git). Sous PowerShell, remplacer `$(pwd)` par `${PWD}`.

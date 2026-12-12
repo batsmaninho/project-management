@@ -28,7 +28,7 @@ jobs:
           fetch-depth: 0 # historique complet pour gitleaks et git_diff
 
       - name: Lancer MegaLinter
-        uses: oxsecurity/megalinter/flavors/cupcake@e08c2b05e3dbc40af4c23f41172ef1e068a7d651 # v8
+        uses: oxsecurity/megalinter/flavors/cupcake@ff177bfabd9088ff3ccaa7bc68f8ca3fd075ba5c # v9.0.0, même version que la commande du README
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
