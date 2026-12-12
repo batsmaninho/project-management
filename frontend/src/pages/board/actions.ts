@@ -1,7 +1,8 @@
 import { useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { api, ApiError, type Board, type ColumnType, type Impact, type Item, type StatusLabel } from "../../api";
-import { useErrorToast } from "../../components/ui";
+import { useErrorToast, useToast } from "../../components/ui";
+import { planMove } from "./reorder";
 
 export interface BoardActions {
   updateBoard: (patch: Record<string, unknown>) => Promise<void>;
@@ -11,6 +12,9 @@ export interface BoardActions {
   addColumn: (title: string, type: ColumnType) => void;
   updateColumn: (id: number, patch: { title?: string; labels?: StatusLabel[] }) => void;
   deleteColumn: (id: number) => void;
+  /** Spec 014 : déplace une colonne ou un groupe à l'indice `to` (dans la liste sans lui). */
+  moveColumn: (id: number, to: number) => void;
+  moveGroup: (id: number, to: number) => void;
   addItem: (groupId: number, name: string) => void;
   updateItem: (id: number, patch: { name?: string; group_id?: number; is_milestone?: boolean }) => void;
   addSubItem: (parent: Item, name: string) => void;
@@ -30,6 +34,7 @@ export interface PendingImpact { item: Item; body: Record<string, unknown>; impa
 export function useBoardActions(boardId: number): BoardActions {
   const qc = useQueryClient();
   const onError = useErrorToast();
+  const toast = useToast();
   const key = ["board", boardId];
   const pending = useRef(0);
   const [impact, setImpact] = useState<PendingImpact | null>(null);
@@ -59,6 +64,22 @@ export function useBoardActions(boardId: number): BoardActions {
     await refresh(sidebar);
   };
 
+  /** ORD-07 : le nouvel ordre s'affiche tout de suite ; en cas d'échec, l'ancien est rétabli. */
+  const move = async (kind: "columns" | "groups", id: number, to: number) => {
+    const before = qc.getQueryData<Board>(key);
+    const plan = before && planMove<{ id: number; position: number }>(before[kind], id, to);
+    if (!before || !plan) return;
+    await qc.cancelQueries({ queryKey: key });
+    qc.setQueryData<Board>(key, (b) => b && { ...b, [kind]: plan.list });
+    try {
+      for (const u of plan.updates) await api(`/${kind}/${u.id}`, { method: "PATCH", body: { position: u.position } });
+    } catch {
+      qc.setQueryData<Board>(key, before);
+      toast("Le déplacement n'a pas pu être enregistré.");
+    }
+    await refresh();
+  };
+
   return {
     updateBoard: (patch) => run(() => api(`/boards/${boardId}`, { method: "PATCH", body: patch }), true),
     addGroup: (color) => run(() => api(`/boards/${boardId}/groups`, { method: "POST", body: { title: "Nouveau groupe", color } })),
@@ -67,6 +88,8 @@ export function useBoardActions(boardId: number): BoardActions {
     addColumn: (title, type) => run(() => api(`/boards/${boardId}/columns`, { method: "POST", body: { title, type } })),
     updateColumn: (id, patch) => run(() => api(`/columns/${id}`, { method: "PATCH", body: patch })),
     deleteColumn: (id) => run(() => api(`/columns/${id}`, { method: "DELETE" })),
+    moveColumn: (id, to) => void move("columns", id, to),
+    moveGroup: (id, to) => void move("groups", id, to),
     addItem: (groupId, name) => run(() => api(`/boards/${boardId}/items`, { method: "POST", body: { group_id: groupId, name } })),
     updateItem: (id, patch) => {
       const item = qc.getQueryData<Board>(key)?.items.find((i) => i.id === id);

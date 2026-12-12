@@ -43,3 +43,5 @@ reportée dans la spec, puis codée.
 | [011-sous-elements.md](011-sous-elements.md) | Sous-éléments des tâches | Implémentée |
 | [012-charge.md](012-charge.md) | Charge des tâches et des projets | Implémentée |
 | [013-dates-et-dependances.md](013-dates-et-dependances.md) | Début / fin, jalons, dépendances | Implémentée |
+| [014-reordonnancement.md](014-reordonnancement.md) | Réordonner colonnes et groupes (glisser-déposer) | Implémentée |
+| [015-duplication-et-modeles.md](015-duplication-et-modeles.md) | Duplication et modèles de groupes et de projets | Validée |

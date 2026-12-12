@@ -365,3 +365,21 @@ table.grid td .cell.timeline .duration { margin-left: 8px; font-size: 11px; colo
 table.grid td .cell.timeline .placeholder { color: #b5b8c6; font-size: 12.5px; }
 table.grid tr:hover td .cell.timeline .placeholder { color: var(--muted); }
 table.grid td .cell.timeline { white-space: nowrap; }
+
+/* ─── Spec 014 : réordonner colonnes et groupes ─────────────────────────── */
+.popover .opt:disabled, .popover .opt:disabled:hover { opacity: 0.4; cursor: default; background: transparent; }
+.drag-handle { visibility: hidden; border: none; background: transparent; padding: 0 2px; cursor: grab;
+  color: var(--muted); font-size: 13px; letter-spacing: -3px; line-height: 1; touch-action: none; }
+.group-title:hover .drag-handle, .drag-handle:focus-visible { visibility: visible; }
+@media (hover: none) { .drag-handle { display: none; } } /* ORD-30 : pas de glisser au doigt */
+@media (hover: hover) and (pointer: fine) { table.grid th.movable { cursor: grab; } }
+body.reordering, body.reordering * { cursor: grabbing !important; user-select: none !important; }
+.drag-origin { opacity: 0.35; }                          /* ORD-05 : place d'origine grisée */
+table.grid th.drag-origin, table.grid td.drag-origin { background: #eef0f5 !important; opacity: 0.5; }
+.drag-ghost { position: fixed; z-index: 1000; pointer-events: none; opacity: 0.85; background: var(--panel);
+  border: 1px solid var(--border); border-left: 4px solid var(--primary); border-radius: 6px; padding: 6px 12px;
+  box-shadow: var(--shadow); font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 8px;
+  max-width: 280px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.drop-bar { position: fixed; z-index: 999; pointer-events: none; border-radius: 2px; }
+.drop-bar.column { background: var(--primary); box-shadow: 0 0 0 1px #fff; }   /* ORD-12 */
+.drop-bar.group { box-shadow: 0 0 0 1px #fff; }                                   /* ORD-22 */

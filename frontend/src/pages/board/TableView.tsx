@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Fragment } from "react";
 import { COLUMN_TYPE_LABEL, formatDays, type Board, type Column, type ColumnType, type Group, type Item, type StatusLabel } from "../../api";
 import { EditableText } from "../../components/Editable";
@@ -6,12 +6,22 @@ import { Modal, Popover } from "../../components/ui";
 import { Cell, isDone } from "./cells";
 import type { BoardActions } from "./actions";
 import { childrenOf, isLoadColumn, itemLoad } from "./planning";
+import { useReorderDrag, type DragState } from "./reorder";
 
 const GROUP_COLORS = ["#579bfc", "#a25ddc", "#00c875", "#fdab3d", "#e2445c", "#037f4c", "#ff7575", "#66ccff"];
 
-export default function TableView({ board, items, actions, readOnly, forceOpen }: {
-  board: Board; items: Item[]; actions: BoardActions; readOnly: boolean; forceOpen: Set<number>;
+export default function TableView({ board, items, actions, readOnly, forceOpen, searching }: {
+  board: Board; items: Item[]; actions: BoardActions; readOnly: boolean; forceOpen: Set<number>; searching: boolean;
 }) {
+  const scrollRef = useRef<HTMLDivElement>(null);
+  // Spec 014 : glisser-déposer des colonnes et des groupes
+  const { drag, begin } = useReorderDrag(scrollRef, (kind, id, to) =>
+    kind === "column" ? actions.moveColumn(id, to) : actions.moveGroup(id, to));
+  const reorder: Reorder = {
+    drag, begin, searching,
+    columnIds: board.columns.map((c) => c.id),
+    groupIds: board.groups.map((g) => g.id),
+  };
   const [dialog, setDialog] = useState<React.ReactNode>(null);
   const [open, setOpen] = useState<Set<number>>(new Set());
   const toggle = (id: number, value?: boolean) => setOpen((prev) => {
@@ -21,9 +31,9 @@ export default function TableView({ board, items, actions, readOnly, forceOpen }
   });
   const children = childrenOf(board);
   return (
-    <div className="board-scroll">
+    <div className="board-scroll" ref={scrollRef}>
       {board.groups.map((g) => (
-        <GroupTable key={g.id} board={board} group={g} items={items.filter((i) => i.group_id === g.id)}
+        <GroupTable key={g.id} board={board} group={g} reorder={reorder} items={items.filter((i) => i.group_id === g.id)}
           actions={actions} readOnly={readOnly} openDialog={setDialog} closeDialog={() => setDialog(null)}
           childMap={children} isOpen={(id) => open.has(id) || forceOpen.has(id)} toggle={toggle} />
       ))}
@@ -31,27 +41,64 @@ export default function TableView({ board, items, actions, readOnly, forceOpen }
         <button onClick={() => actions.addGroup(GROUP_COLORS[board.groups.length % GROUP_COLORS.length]!)}>＋ Ajouter un groupe</button>
       )}
       {dialog}
+      {drag && <DragOverlay drag={drag} />}
     </div>
   );
 }
 
-function GroupTable({ board, group, items, actions, readOnly, openDialog, closeDialog, childMap, isOpen, toggle }: {
-  board: Board; group: Group; items: Item[]; actions: BoardActions; readOnly: boolean;
+interface Reorder {
+  drag: DragState | null;
+  begin: ReturnType<typeof useReorderDrag>["begin"];
+  searching: boolean;
+  columnIds: number[];
+  groupIds: number[];
+}
+
+/** ORD-05 : copie semi-transparente qui suit le pointeur ; ORD-12 / ORD-22 : indicateur de dépose. */
+function DragOverlay({ drag }: { drag: DragState }) {
+  return (
+    <>
+      <div className={`drag-ghost ${drag.kind}`} style={{ left: drag.x + 12, top: drag.y + 8, borderLeftColor: drag.color || undefined }}>
+        {drag.kind === "group" && <span className="dot" style={{ background: drag.color }} />}
+        {drag.label}
+      </div>
+      {drag.bar && (
+        <div className={`drop-bar ${drag.kind}`} style={{
+          ...drag.bar, background: drag.kind === "group" ? drag.color : undefined,
+        }} />
+      )}
+    </>
+  );
+}
+
+function GroupTable({ board, group, reorder, items, actions, readOnly, openDialog, closeDialog, childMap, isOpen, toggle }: {
+  board: Board; group: Group; reorder: Reorder; items: Item[]; actions: BoardActions; readOnly: boolean;
   openDialog: (n: React.ReactNode) => void; closeDialog: () => void;
   childMap: Map<number, Item[]>; isOpen: (id: number) => boolean; toggle: (id: number, value?: boolean) => void;
 }) {
   const tasks = items.filter((i) => i.parent_id == null);
   const shown = new Set(items.map((i) => i.id));
   const loadCols = board.columns.filter(isLoadColumn);
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsedState, setCollapsed] = useState(false);
+  const { drag, begin, searching, columnIds, groupIds } = reorder;
+  // ORD-21 : pendant le glisser d'un groupe, tous s'affichent repliés ; l'état propre de chacun est conservé
+  const collapsed = collapsedState || drag?.kind === "group";
+  const groupIndex = groupIds.indexOf(group.id);
+  const canMoveGroups = !readOnly && !searching; // ORD-01, ORD-31
+  const draggedCol = drag?.kind === "column" ? drag.id : null;
+  const colClass = (id: number) => (id === draggedCol ? "drag-origin" : undefined);
   const [menu, setMenu] = useState(false);
   const [newName, setNewName] = useState("");
   const [addCol, setAddCol] = useState(false);
 
   return (
-    <div className="group">
+    <div className={`group${drag?.kind === "group" && drag.id === group.id ? " drag-origin" : ""}`} data-group-id={group.id}>
       <div className="group-title" style={{ color: group.color }}>
-        <span className="caret" onClick={() => setCollapsed(!collapsed)}>{collapsed ? "▸" : "▾"}</span>
+        {canMoveGroups && (
+          <button className="drag-handle" title="Glisser pour déplacer le groupe" aria-label="Déplacer le groupe"
+            onPointerDown={(e) => begin(e, { kind: "group", id: group.id, ids: groupIds, label: group.title, color: group.color, threshold: 3 })}>⋮⋮</button>
+        )}
+        <span className="caret" onClick={() => setCollapsed(!collapsedState)}>{collapsedState ? "▸" : "▾"}</span>
         <EditableText value={group.title} disabled={readOnly} onSave={(title) => actions.updateGroup(group.id, { title })} />
         <span className="group-count">{tasks.length} élément{tasks.length > 1 ? "s" : ""}</span>
         {!readOnly && <button className="ghost" onClick={() => setMenu(true)} title="Options du groupe">⋯</button>}
@@ -68,6 +115,12 @@ function GroupTable({ board, group, items, actions, readOnly, openDialog, closeD
               ))}
             </div>
             <div className="menu-sep" />
+            {/* ORD-30, ORD-31 : alternative au glisser-déposer (écran tactile, clavier) */}
+            <button className="opt" disabled={!canMoveGroups || groupIndex <= 0}
+              onClick={() => { setMenu(false); actions.moveGroup(group.id, groupIndex - 1); }}>↑ Monter</button>
+            <button className="opt" disabled={!canMoveGroups || groupIndex >= groupIds.length - 1}
+              onClick={() => { setMenu(false); actions.moveGroup(group.id, groupIndex + 1); }}>↓ Descendre</button>
+            <div className="menu-sep" />
             <button className="opt danger" onClick={() => {
               setMenu(false);
               if (confirm(`Supprimer le groupe « ${group.title} » et ses ${items.length} élément(s) ?`)) actions.deleteGroup(group.id);
@@ -81,9 +134,12 @@ function GroupTable({ board, group, items, actions, readOnly, openDialog, closeD
             <tr>
               <th className="color-bar" style={{ background: group.color }} />
               <th className="name-col">Élément</th>
-              {board.columns.map((c) => (
-                <th key={c.id} style={{ minWidth: c.width }}>
-                  <ColumnHeader column={c} actions={actions} readOnly={readOnly} openDialog={openDialog} closeDialog={closeDialog} />
+              {board.columns.map((c, index) => (
+                <th key={c.id} style={{ minWidth: c.width }} data-col-id={c.id}
+                  className={[colClass(c.id), readOnly ? "" : "movable"].filter(Boolean).join(" ") || undefined}
+                  onPointerDown={readOnly ? undefined : (e) => begin(e, { kind: "column", id: c.id, ids: columnIds, label: c.title, color: "" })}>
+                  <ColumnHeader column={c} actions={actions} readOnly={readOnly} openDialog={openDialog} closeDialog={closeDialog}
+                    index={index} count={columnIds.length} />
                 </th>
               ))}
               {!readOnly && (
@@ -107,7 +163,7 @@ function GroupTable({ board, group, items, actions, readOnly, openDialog, closeD
                         expanded={expanded} onToggle={() => toggle(item.id)} onAddSub={() => toggle(item.id, true)} />
                     </td>
                     {board.columns.map((c) => (
-                      <td key={c.id}>
+                      <td key={c.id} className={colClass(c.id)}>
                         <Cell board={board} column={c} item={item} readOnly={readOnly} subItems={subs}
                           onChange={(v) => actions.setValue(item, c.id, v)} />
                       </td>
@@ -115,7 +171,7 @@ function GroupTable({ board, group, items, actions, readOnly, openDialog, closeD
                     {!readOnly && <td />}
                   </tr>
                   {expanded && (
-                    <SubRows board={board} group={group} parent={item} subs={subs.filter((x) => shown.has(x.id))}
+                    <SubRows board={board} group={group} parent={item} draggedCol={draggedCol} subs={subs.filter((x) => shown.has(x.id))}
                       actions={actions} readOnly={readOnly} />
                   )}
                 </Fragment>
@@ -138,7 +194,7 @@ function GroupTable({ board, group, items, actions, readOnly, openDialog, closeD
                 <td className="color-bar" style={{ background: "transparent" }} />
                 <td className="name-col small muted">Total du groupe</td>
                 {board.columns.map((c) => (
-                  <td key={c.id} className="small">
+                  <td key={c.id} className={["small", colClass(c.id)].filter(Boolean).join(" ")}>
                     {isLoadColumn(c) ? <strong>{formatDays(tasks.filter((t) => !t.is_milestone)
                       .reduce((sum, t) => sum + itemLoad(t, c, childMap.get(t.id) ?? []), 0))}</strong> : null}
                   </td>
@@ -196,8 +252,8 @@ function ItemName({ board, item, actions, readOnly, subs, expanded, onToggle, on
 }
 
 /** SUB-21 : sous-éléments en retrait, mêmes cellules, ligne d'ajout. */
-function SubRows({ board, group, parent, subs, actions, readOnly }: {
-  board: Board; group: Group; parent: Item; subs: Item[]; actions: BoardActions; readOnly: boolean;
+function SubRows({ board, group, parent, subs, actions, readOnly, draggedCol }: {
+  board: Board; group: Group; parent: Item; subs: Item[]; actions: BoardActions; readOnly: boolean; draggedCol: number | null;
 }) {
   const [name, setName] = useState("");
   return (
@@ -209,7 +265,7 @@ function SubRows({ board, group, parent, subs, actions, readOnly }: {
             <SubName item={sub} actions={actions} readOnly={readOnly} />
           </td>
           {board.columns.map((c) => (
-            <td key={c.id}>
+            <td key={c.id} className={c.id === draggedCol ? "drag-origin" : undefined}>
               <Cell board={board} column={c} item={sub} readOnly={readOnly} onChange={(v) => actions.setValue(sub, c.id, v)} />
             </td>
           ))}
@@ -249,9 +305,9 @@ function SubName({ item, actions, readOnly }: { item: Item; actions: BoardAction
   );
 }
 
-function ColumnHeader({ column, actions, readOnly, openDialog, closeDialog }: {
+function ColumnHeader({ column, actions, readOnly, openDialog, closeDialog, index, count }: {
   column: Column; actions: BoardActions; readOnly: boolean;
-  openDialog: (n: React.ReactNode) => void; closeDialog: () => void;
+  openDialog: (n: React.ReactNode) => void; closeDialog: () => void; index: number; count: number;
 }) {
   const [menu, setMenu] = useState(false);
   return (
@@ -260,6 +316,10 @@ function ColumnHeader({ column, actions, readOnly, openDialog, closeDialog }: {
       {!readOnly && <button className="col-menu" onClick={() => setMenu(true)} title="Options de la colonne">▾</button>}
       {menu && (
         <Popover onClose={() => setMenu(false)} style={{ top: 36, right: 0, color: "var(--text)" }}>
+          {/* ORD-30 : alternative au glisser-déposer (écran tactile, clavier) */}
+          <button className="opt" disabled={index <= 0} onClick={() => { setMenu(false); actions.moveColumn(column.id, index - 1); }}>← Déplacer à gauche</button>
+          <button className="opt" disabled={index >= count - 1} onClick={() => { setMenu(false); actions.moveColumn(column.id, index + 1); }}>→ Déplacer à droite</button>
+          <div className="menu-sep" />
           {column.type === "status" && (
             <button className="opt" onClick={() => {
               setMenu(false);
