@@ -79,7 +79,7 @@ Identité visuelle propre à l'outil, pas de copie de Monday. Nom provisoire : �
 
 ## Plus tard (hors v0)
 
-- Réordonner groupes, colonnes et éléments par glisser-déposer ; redimensionner les colonnes.
+- Réordonner les éléments par glisser-déposer ; redimensionner les colonnes. (Colonnes et groupes : voir [014-reordonnancement.md](014-reordonnancement.md).)
 - Filtre par personne, vues enregistrées.
 - Mode sombre, identité visuelle définitive.
 - Rafraîchissement automatique / temps réel.
