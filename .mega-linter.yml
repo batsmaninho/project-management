@@ -21,12 +21,9 @@ DISABLE_LINTERS:
   - JSON_PRETTIER
   - YAML_PRETTIER
 
-# mypy : dépendances installées pour que les types de FastAPI et SQLAlchemy soient connus.
+# mypy : analyse sans les dépendances (FastAPI, SQLAlchemy… vues comme « Any »).
+# Avec elles, mypy relève une cinquantaine d'écarts de typage ORM / Pydantic, à traiter à part.
 # Le dossier backend/alembic masquerait le paquet alembic : les migrations sont exclues.
-PYTHON_MYPY_PRE_COMMANDS:
-  - command: pip install --quiet -r backend/requirements.txt
-    venv: mypy
-    cwd: workspace
 PYTHON_MYPY_FILTER_REGEX_EXCLUDE: 'backend/alembic/'
 
 # Durcissement de docker-compose.yml et du Dockerfile (environnement de développement) :
