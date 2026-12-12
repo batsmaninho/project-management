@@ -6,6 +6,7 @@ Complète les specs 002 (droits), 003 (tableaux), 004 (portefeuilles), 011 (sous
 012 (charge), 013 (dates et dépendances) et 010 (interface).
 
 Deux fonctions distinctes :
+
 - **Dupliquer** : faire tout de suite une copie d'un groupe ou d'un projet existant.
 - **Enregistrer comme modèle** : garder une structure réutilisable (groupe ou projet) pour créer plus tard de nouveaux groupes ou projets. Un modèle est **personnel** par défaut et peut être **proposé à un portefeuille**.
 
