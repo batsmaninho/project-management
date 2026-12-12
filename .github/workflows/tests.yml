@@ -1,0 +1,46 @@
+# Tests back-end et traçabilité spec ↔ tests (méthode SDD) à chaque pull request vers main
+# et à chaque fusion. Mêmes commandes qu'en local (voir CLAUDE.md).
+name: Tests
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  tracabilite:
+    name: Traçabilité spec ↔ tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Vérifier que chaque exigence est citée par un test
+        run: python3 scripts/tracabilite.py
+
+  tests:
+    name: Tests back-end
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      # docker-compose.yml lit .env pour le service « app » ; les tests ne l'utilisent pas
+      - name: Préparer .env
+        run: cp .env.example .env
+
+      - name: Lancer les tests (PostgreSQL de test en mémoire)
+        run: docker compose run --rm --build tests
+
+      - name: Arrêter la base de test
+        if: always()
+        run: docker compose rm -sf db-test
