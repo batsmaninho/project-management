@@ -234,7 +234,7 @@ function DependencyCell({ board, item, value, readOnly, onChange }: {
         })}
       </div>
       {editing && (
-        <Popover onClose={close} style={{ top: 40, right: 0, width: 320 }}>
+        <Popover onClose={close} className="dep-popover" style={{ top: 40, right: 0, width: 320 }}>
           <input autoFocus placeholder="Rechercher un élément" value={query}
             onChange={(e) => { setQuery(e.target.value); setActive(null); }} onKeyDown={onKey} />
           <div className="dep-list" role="listbox" aria-multiselectable="true" onMouseLeave={() => setActive(null)}>

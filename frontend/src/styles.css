@@ -269,6 +269,10 @@ table.grid td .cell.computed { color: var(--muted); font-style: italic; }
 table.grid td .cell.timeline.filled { font-size: 12.5px; }
 table.grid td .cell.timeline.filled:not(.milestone-cell)::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--primary); margin-right: 6px; opacity: 0.7; }
 table.grid td .cell.deps { justify-content: flex-start; gap: 4px; overflow: hidden; flex-wrap: nowrap; }
+/* La liste rétrécit en premier : recherche et boutons Annuler / Valider restent visibles */
+.popover.dep-popover { display: flex; flex-direction: column; overflow: hidden !important; }
+.popover.dep-popover > * { flex-shrink: 0; }
+.popover.dep-popover > .dep-list { flex: 1 1 auto; min-height: 72px; }
 .dep-list { max-height: 260px; overflow-y: auto; margin: 6px 0; text-align: left; }
 .dep-group { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; padding: 8px 8px 4px; border-left: 3px solid; margin-top: 4px; }
 .dep-opt { display: flex; align-items: center; gap: 8px; padding: 7px 10px 7px 14px; border-radius: 4px; cursor: pointer; }
