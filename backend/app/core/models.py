@@ -252,3 +252,37 @@ class AuditLog(Base):
     entity_id: Mapped[int | None] = mapped_column(Integer)
     action: Mapped[str] = mapped_column(String(50))
     details: Mapped[dict] = mapped_column(JSONB, default=dict)
+
+
+# Modèles de groupes et de projets (spec 015)
+TEMPLATE_GROUP = "group"
+TEMPLATE_PROJECT = "project"
+
+
+class Template(Base):
+    """Modèle : photographie d'un groupe ou d'un projet (MOD-05).
+
+    Personnel quand portfolio_id est nul (MOD-03) ; sinon copie proposée à un portefeuille,
+    à l'état « en attente », « approuvé » ou « refusé » (MOD-20, MOD-21).
+    """
+
+    __tablename__ = "templates"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    kind: Mapped[str] = mapped_column(String(10))  # group | project
+    name: Mapped[str] = mapped_column(String(255))
+    description: Mapped[str] = mapped_column(Text, default="")
+    author_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), index=True
+    )
+    # MOD-26 : supprimer un portefeuille supprime ses modèles
+    portfolio_id: Mapped[int | None] = mapped_column(
+        ForeignKey("portfolios.id", ondelete="CASCADE"), index=True
+    )
+    status: Mapped[str | None] = mapped_column(String(10))  # pending | approved | rejected
+    note: Mapped[str] = mapped_column(Text, default="")  # motif de refus
+    content: Mapped[dict] = mapped_column(JSONB, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+    author: Mapped["User | None"] = relationship()
+    portfolio: Mapped["Portfolio | None"] = relationship()

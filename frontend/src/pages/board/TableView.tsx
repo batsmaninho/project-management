@@ -3,6 +3,7 @@ import { Fragment } from "react";
 import { COLUMN_TYPE_LABEL, formatDays, type Board, type Column, type ColumnType, type Group, type Item, type StatusLabel } from "../../api";
 import { EditableText } from "../../components/Editable";
 import { Modal, Popover } from "../../components/ui";
+import { GroupFromTemplateDialog, SaveTemplateDialog } from "../../components/templates";
 import { Cell, isDone } from "./cells";
 import type { BoardActions } from "./actions";
 import { childrenOf, isLoadColumn, itemLoad } from "./planning";
@@ -14,6 +15,7 @@ export default function TableView({ board, items, actions, readOnly, forceOpen, 
   board: Board; items: Item[]; actions: BoardActions; readOnly: boolean; forceOpen: Set<number>; searching: boolean;
 }) {
   const scrollRef = useRef<HTMLDivElement>(null);
+  const [addMenu, setAddMenu] = useState(false);
   // Spec 014 : glisser-déposer des colonnes et des groupes
   const { drag, begin } = useReorderDrag(scrollRef, (kind, id, to) =>
     kind === "column" ? actions.moveColumn(id, to) : actions.moveGroup(id, to));
@@ -38,7 +40,20 @@ export default function TableView({ board, items, actions, readOnly, forceOpen, 
           childMap={children} isOpen={(id) => open.has(id) || forceOpen.has(id)} toggle={toggle} />
       ))}
       {!readOnly && (
-        <button onClick={() => actions.addGroup(GROUP_COLORS[board.groups.length % GROUP_COLORS.length]!)}>＋ Ajouter un groupe</button>
+        <span style={{ position: "relative", display: "inline-block" }}>
+          <button onClick={() => setAddMenu(true)}>＋ Ajouter un groupe</button>
+          {addMenu && (
+            <Popover onClose={() => setAddMenu(false)} style={{ top: 38, left: 0, width: 220 }}>
+              <button className="opt" onClick={() => { setAddMenu(false); actions.addGroup(GROUP_COLORS[board.groups.length % GROUP_COLORS.length]!); }}>
+                Groupe vide
+              </button>
+              {/* MOD-32 */}
+              <button className="opt" onClick={() => { setAddMenu(false); setDialog(<GroupFromTemplateDialog boardId={board.id} onClose={() => setDialog(null)} />); }}>
+                📋 Depuis un modèle…
+              </button>
+            </Popover>
+          )}
+        </span>
       )}
       {dialog}
       {drag && <DragOverlay drag={drag} />}
@@ -80,6 +95,7 @@ function GroupTable({ board, group, reorder, items, actions, readOnly, openDialo
   const shown = new Set(items.map((i) => i.id));
   const loadCols = board.columns.filter(isLoadColumn);
   const [collapsedState, setCollapsed] = useState(false);
+  const [dupMenu, setDupMenu] = useState(false);
   const { drag, begin, searching, columnIds, groupIds } = reorder;
   // ORD-21 : pendant le glisser d'un groupe, tous s'affichent repliés ; l'état propre de chacun est conservé
   const collapsed = collapsedState || drag?.kind === "group";
@@ -101,7 +117,7 @@ function GroupTable({ board, group, reorder, items, actions, readOnly, openDialo
         <span className="caret" onClick={() => setCollapsed(!collapsedState)}>{collapsedState ? "▸" : "▾"}</span>
         <EditableText value={group.title} disabled={readOnly} onSave={(title) => actions.updateGroup(group.id, { title })} />
         <span className="group-count">{tasks.length} élément{tasks.length > 1 ? "s" : ""}</span>
-        {!readOnly && <button className="ghost" onClick={() => setMenu(true)} title="Options du groupe">⋯</button>}
+        {!readOnly && <button className="ghost" onClick={() => { setDupMenu(false); setMenu(true); }} title="Options du groupe">⋯</button>}
         {menu && (
           <Popover onClose={() => setMenu(false)} style={{ top: 30, left: 0, color: "var(--text)", fontWeight: "normal", fontSize: 14, width: 236 }}>
             <div className="menu-label">Couleur du groupe</div>
@@ -120,6 +136,20 @@ function GroupTable({ board, group, reorder, items, actions, readOnly, openDialo
               onClick={() => { setMenu(false); actions.moveGroup(group.id, groupIndex - 1); }}>↑ Monter</button>
             <button className="opt" disabled={!canMoveGroups || groupIndex >= groupIds.length - 1}
               onClick={() => { setMenu(false); actions.moveGroup(group.id, groupIndex + 1); }}>↓ Descendre</button>
+            <div className="menu-sep" />
+            {/* DUP-01 : sous-menu « Avec les valeurs » / « Sans les valeurs » */}
+            <button className="opt" aria-expanded={dupMenu} onClick={() => setDupMenu(!dupMenu)}>⧉ Dupliquer le groupe {dupMenu ? "▾" : "▸"}</button>
+            {dupMenu && (
+              <div className="submenu">
+                <button className="opt" onClick={() => { setMenu(false); actions.duplicateGroup(group.id, true); }}>Avec les valeurs</button>
+                <button className="opt" onClick={() => { setMenu(false); actions.duplicateGroup(group.id, false); }}>Sans les valeurs</button>
+              </div>
+            )}
+            {/* MOD-01 */}
+            <button className="opt" onClick={() => {
+              setMenu(false);
+              openDialog(<SaveTemplateDialog kind="group" path={`/groups/${group.id}/template`} defaultName={group.title} onClose={closeDialog} />);
+            }}>📋 Enregistrer comme modèle</button>
             <div className="menu-sep" />
             <button className="opt danger" onClick={() => {
               setMenu(false);

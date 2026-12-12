@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { api, type UserBrief, type Workspace } from "../api";
+import { api, todayIso, type Template, type UserBrief, type Workspace } from "../api";
 import { usePortfolios } from "../hooks";
+import { DatesChoice, TemplatePicker } from "./templates";
 import { Avatar, Modal, UserSearch, useErrorToast } from "./ui";
 
 export function NewWorkspaceDialog({ onClose }: { onClose: () => void }) {
@@ -109,10 +110,25 @@ export function NewProjectDialog({ workspaceId, onClose }: { workspaceId: number
   const choices = (portfolios.data ?? []).filter((p) => p.role !== "viewer");
   const [name, setName] = useState("");
   const [portfolioId, setPortfolioId] = useState<string>("");
+  // MOD-30, MOD-31 : partir d'un projet vide ou d'un modèle
+  const [fromTemplate, setFromTemplate] = useState(false);
+  const [template, setTemplate] = useState<Template | null>(null);
+  const [keepDates, setKeepDates] = useState(true);
+  const [start, setStart] = useState(todayIso());
+  const pickTemplate = (t: Template) => {
+    setTemplate(t);
+    // MOD-31 : un modèle de portefeuille présélectionne ce portefeuille (si l'on peut s'y rattacher)
+    if (t.portfolio_id && choices.some((p) => p.id === t.portfolio_id)) setPortfolioId(String(t.portfolio_id));
+  };
+  const useTemplate = fromTemplate && !!template;
   async function save() {
     try {
       const board = await api<{ id: number }>(`/workspaces/${workspaceId}/boards`, {
-        method: "POST", body: { name, portfolio_id: portfolioId ? Number(portfolioId) : null },
+        method: "POST",
+        body: {
+          name, portfolio_id: portfolioId ? Number(portfolioId) : null,
+          ...(useTemplate ? { template_id: template!.id, keep_dates: keepDates, start_date: keepDates ? start || null : null } : {}),
+        },
       });
       await qc.invalidateQueries();
       onClose();
@@ -122,7 +138,17 @@ export function NewProjectDialog({ workspaceId, onClose }: { workspaceId: number
   const chosen = choices.find((p) => String(p.id) === portfolioId);
   return (
     <Modal title="Nouveau projet" onClose={onClose}
-      footer={<><button onClick={onClose}>Annuler</button><button className="primary" disabled={!name.trim()} onClick={save}>Créer le projet</button></>}>
+      footer={<><button onClick={onClose}>Annuler</button><button className="primary"
+        disabled={!name.trim() || (fromTemplate && (!template || (keepDates && !start)))} onClick={save}>Créer le projet</button></>}>
+      <div className="field">
+        <label>Partir de</label>
+        <div className="seg">
+          <button type="button" className={fromTemplate ? "" : "active"} onClick={() => setFromTemplate(false)}>Projet vide</button>
+          <button type="button" className={fromTemplate ? "active" : ""} onClick={() => setFromTemplate(true)}>Un modèle</button>
+        </div>
+      </div>
+      {fromTemplate && <TemplatePicker kind="project" value={template} onChange={pickTemplate} />}
+      {useTemplate && <DatesChoice keep={keepDates} onKeep={setKeepDates} start={start} onStart={setStart} />}
       <div className="field">
         <label>Nom du projet</label>
         <input autoFocus value={name} onChange={(e) => setName(e.target.value)} />

@@ -203,11 +203,17 @@ def create_board(
 ):
     """PORT-02, PORT-32 : le créateur est chef de projet ; portefeuille facultatif."""
     from app.api.routes.portfolios import request_link
+    from app.api.routes.templates import create_board_from_template
+    from app.api.schemas import TemplateUse
 
     check_workspace(db, user, workspace_id, ROLE_MEMBER)
-    board = create_board_with_defaults(db, workspace_id, body.name, body.description)
-    board.manager_id = user.id
-    audit(db, user, "create", "board", board.id, workspace_id, name=board.name)
+    if body.template_id is not None:  # MOD-30, MOD-31
+        use = TemplateUse(template_id=body.template_id, keep_dates=body.keep_dates, start_date=body.start_date)
+        board = create_board_from_template(db, user, workspace_id, body.name, use)
+    else:
+        board = create_board_with_defaults(db, workspace_id, body.name, body.description)
+        board.manager_id = user.id
+        audit(db, user, "create", "board", board.id, workspace_id, name=board.name)
     if body.portfolio_id is not None:
         request_link(db, user, board, body.portfolio_id)  # lève 403 si pas contributeur
     db.commit()

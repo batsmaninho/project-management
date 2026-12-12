@@ -15,6 +15,8 @@ export interface BoardActions {
   /** Spec 014 : déplace une colonne ou un groupe à l'indice `to` (dans la liste sans lui). */
   moveColumn: (id: number, to: number) => void;
   moveGroup: (id: number, to: number) => void;
+  /** DUP-01, DUP-06 */
+  duplicateGroup: (id: number, withValues: boolean) => void;
   addItem: (groupId: number, name: string) => void;
   updateItem: (id: number, patch: { name?: string; group_id?: number; is_milestone?: boolean }) => void;
   addSubItem: (parent: Item, name: string) => void;
@@ -90,6 +92,7 @@ export function useBoardActions(boardId: number): BoardActions {
     deleteColumn: (id) => run(() => api(`/columns/${id}`, { method: "DELETE" })),
     moveColumn: (id, to) => void move("columns", id, to),
     moveGroup: (id, to) => void move("groups", id, to),
+    duplicateGroup: (id, withValues) => run(() => api(`/groups/${id}/duplicate`, { method: "POST", body: { with_values: withValues } })),
     addItem: (groupId, name) => run(() => api(`/boards/${boardId}/items`, { method: "POST", body: { group_id: groupId, name } })),
     updateItem: (id, patch) => {
       const item = qc.getQueryData<Board>(key)?.items.find((i) => i.id === id);

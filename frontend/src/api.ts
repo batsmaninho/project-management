@@ -147,3 +147,15 @@ export function addDays(iso: string, days: number): string {
   const d = new Date(Date.parse(iso) + days * 86_400_000);
   return d.toISOString().slice(0, 10);
 }
+
+// ─── Duplication et modèles (spec 015) ─────────────────────────────────────
+
+export type TemplateKind = "group" | "project";
+export interface Template {
+  id: number; kind: TemplateKind; name: string; description: string; author: UserBrief | null;
+  portfolio_id: number | null; portfolio_name: string | null;
+  status: "pending" | "approved" | "rejected" | null; note: string; created_at: string;
+}
+export interface TemplateCatalog { mine: Template[]; portfolios: { id: number; name: string; templates: Template[] }[] }
+export interface MyTemplates { templates: Template[]; proposals: Template[] }
+export const TEMPLATE_KIND_LABEL: Record<TemplateKind, string> = { group: "Groupe", project: "Projet" };

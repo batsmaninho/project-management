@@ -199,6 +199,10 @@ class BoardCreate(BaseModel):
     name: str = Field(min_length=1, max_length=255)
     description: str = ""
     portfolio_id: int | None = None  # facultatif (PORT-32)
+    # MOD-30, MOD-31 : création depuis un modèle de projet
+    template_id: int | None = None
+    keep_dates: bool = True
+    start_date: date | None = None
 
 
 class BoardUpdate(BaseModel):
@@ -356,3 +360,71 @@ class AuditOut(ORM):
     entity_id: int | None
     action: str
     details: dict[str, Any]
+
+
+# ─── Duplication et modèles (spec 015) ──────────────────────────────────────
+
+
+class DuplicateGroupIn(BaseModel):
+    with_values: bool = True  # DUP-01, DUP-06
+
+
+class DuplicateBoardIn(BaseModel):
+    name: str = Field(min_length=1, max_length=255)
+    workspace_id: int
+    portfolio_id: int | None = None
+    with_values: bool = True
+
+
+class TemplateSave(BaseModel):
+    name: str = Field(min_length=1, max_length=255)
+    description: str = Field(default="", max_length=2000)
+    portfolio_id: int | None = None  # MOD-04 : proposer aussi au portefeuille
+
+
+class TemplateUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=255)
+    description: str | None = Field(default=None, max_length=2000)
+
+
+class TemplatePropose(BaseModel):
+    portfolio_id: int
+
+
+class TemplateUse(BaseModel):
+    template_id: int
+    keep_dates: bool = True  # MOD-31
+    start_date: date | None = None  # aujourd'hui par défaut
+
+
+class TemplateOut(BaseModel):
+    id: int
+    kind: Literal["group", "project"]
+    name: str
+    description: str
+    author: UserBrief | None
+    portfolio_id: int | None
+    portfolio_name: str | None
+    status: Literal["pending", "approved", "rejected"] | None
+    note: str
+    created_at: datetime
+
+
+class PortfolioTemplates(BaseModel):
+    id: int
+    name: str
+    templates: list[TemplateOut]
+
+
+class TemplateCatalog(BaseModel):
+    """MOD-30 : « Mes modèles » puis un intertitre par portefeuille."""
+
+    mine: list[TemplateOut]
+    portfolios: list[PortfolioTemplates]
+
+
+class MyTemplates(BaseModel):
+    """MOD-41 : modèles personnels et propositions faites aux portefeuilles."""
+
+    templates: list[TemplateOut]
+    proposals: list[TemplateOut]

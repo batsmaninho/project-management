@@ -3,7 +3,8 @@ import { useNavigate, useParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, LINK_LABEL, PHASE_LABEL, todayIso, type Board } from "../api";
 import { EditableText } from "../components/Editable";
-import { Avatar, Progress, useErrorToast, WeatherDots } from "../components/ui";
+import { Avatar, Popover, Progress, useErrorToast, WeatherDots } from "../components/ui";
+import { DuplicateProjectDialog, SaveTemplateDialog } from "../components/templates";
 import { useBoardActions } from "./board/actions";
 import { isDone } from "./board/cells";
 import KanbanView from "./board/KanbanView";
@@ -23,6 +24,8 @@ export default function BoardPage() {
   const actions = useBoardActions(id);
   const [tab, setTab] = useState<Tab>("table");
   const [search, setSearch] = useState("");
+  const [menu, setMenu] = useState(false);
+  const [dialog, setDialog] = useState<React.ReactNode>(null);
 
   const b = board.data;
   const stats = useMemo(() => {
@@ -79,6 +82,20 @@ export default function BoardPage() {
           </div>
         </div>
         {!readOnly && (
+          <span className="row" style={{ gap: 6, position: "relative" }}>
+          {/* DUP-10, MOD-01 : menu du projet */}
+          <button className="ghost" title="Options du projet" onClick={() => setMenu(true)}>⋯</button>
+          {menu && (
+            <Popover onClose={() => setMenu(false)} style={{ top: 36, right: 0, width: 240 }}>
+              <button className="opt" onClick={() => { setMenu(false); setDialog(<DuplicateProjectDialog board={b} onClose={() => setDialog(null)} />); }}>
+                ⧉ Dupliquer le projet
+              </button>
+              <button className="opt" onClick={() => {
+                setMenu(false);
+                setDialog(<SaveTemplateDialog kind="project" path={`/boards/${b.id}/template`} defaultName={b.name} onClose={() => setDialog(null)} />);
+              }}>📋 Enregistrer comme modèle</button>
+            </Popover>
+          )}
           <button className="ghost danger" onClick={async () => {
             if (!confirm(`Supprimer définitivement le projet « ${b.name} » ?`)) return;
             try {
@@ -92,8 +109,10 @@ export default function BoardPage() {
             await qc.invalidateQueries({ queryKey: ["portfolio"] });
             navigate("/");
           }}>Supprimer le projet</button>
+          </span>
         )}
       </div>
+      {dialog}
 
       <div className="tabs">
         <button className={tab === "table" ? "active" : ""} onClick={() => setTab("table")}>Tableau</button>

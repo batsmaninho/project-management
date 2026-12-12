@@ -7,6 +7,7 @@ import {
   formatDays,
 } from "../api";
 import { MembersDialog } from "../components/dialogs";
+import { PortfolioTemplatesSection } from "../components/templates";
 import { Criticality, LoadRatio, Modal, Progress, WeatherDots, useErrorToast } from "../components/ui";
 
 type SortKey = "name" | "workspace" | "manager" | "phase" | "criticality" | "health" | "end" | "progress" | "budget" | "load";
@@ -182,6 +183,7 @@ export default function PortfolioPage() {
       <div className="spacer" />
       <h2 style={{ marginBottom: 10 }}>Frise chronologique</h2>
       <Gantt projects={projects} />
+      <PortfolioTemplatesSection portfolioId={id} isManager={isManager} />
       {dialog}
     </div>
   );
