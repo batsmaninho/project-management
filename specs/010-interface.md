@@ -39,6 +39,7 @@ Identité visuelle propre à l'outil, pas de copie de Monday. Nom provisoire : �
 - UI-35 : Menu de colonne : renommer, modifier les étiquettes (statut : libellé, couleur, « terminé »), supprimer.
 - UI-36 : Menu d'élément : supprimer, déplacer vers un autre groupe.
 - UI-37 : Menu « ⋯ » du groupe : **couleur du groupe** (pastilles, la couleur actuelle est cochée) et, séparé en rouge, **« Supprimer le groupe »** (avec confirmation). Le titre du groupe et son menu **restent visibles quand le tableau défile horizontalement**. (Décision du 12/12/2026.)
+- UI-38 : Un menu ou une fenêtre flottante (dépendances, statut, groupe…) qui manquerait de place en bas de l'écran ou du tableau **s'ouvre au-dessus** de son élément ; sinon sa hauteur est limitée à la place disponible. Ses boutons (« Valider », « Annuler ») restent **toujours visibles** sans faire défiler la page. (Retour de test du 12/12/2026.)
 
 ### Vue Kanban
 

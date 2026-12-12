@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import {
   api, AXES, AXIS_LABEL, HEALTH_COLOR, HEALTH_LABEL, initials,
   type Axis, type Health, type UserBrief, type Weather,
@@ -57,8 +57,30 @@ export function Modal({ title, onClose, children, footer, wide }: {
 
 // ─── Menu contextuel qui se ferme au clic extérieur ─────────────────────
 
-export function Popover({ onClose, children, style }: { onClose: () => void; children: ReactNode; style?: React.CSSProperties }) {
+/** Zone réellement visible autour d'un élément : la fenêtre, réduite par ses parents qui défilent
+ *  (un menu qui dépasse d'un tableau défilant y est caché). */
+function visibleArea(el: HTMLElement) {
+  let top = 0;
+  let bottom = window.innerHeight;
+  for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+    const cs = getComputedStyle(p);
+    if (/(auto|scroll|hidden)/.test(`${cs.overflowX} ${cs.overflowY}`)) {
+      const r = p.getBoundingClientRect();
+      top = Math.max(top, r.top);
+      bottom = Math.min(bottom, r.bottom);
+    }
+  }
+  return { top, bottom };
+}
+
+/** Menu flottant. S'il déborde en bas de l'écran, il s'ouvre au-dessus de son élément
+ *  quand il y a plus de place, et sa hauteur est limitée à la place disponible :
+ *  ses boutons (ex. « Valider ») restent toujours visibles. */
+export function Popover({ onClose, children, style, className }: {
+  onClose: () => void; children: ReactNode; style?: React.CSSProperties; className?: string;
+}) {
   const ref = useRef<HTMLDivElement>(null);
+  const [place, setPlace] = useState<{ up: boolean; maxHeight?: number }>({ up: false });
   useEffect(() => {
     const onDown = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) onClose(); };
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -66,7 +88,26 @@ export function Popover({ onClose, children, style }: { onClose: () => void; chi
     window.addEventListener("keydown", onKey);
     return () => { document.removeEventListener("mousedown", onDown); window.removeEventListener("keydown", onKey); };
   }, [onClose]);
-  return <div ref={ref} className="popover" style={style}>{children}</div>;
+  useLayoutEffect(() => {
+    const el = ref.current;
+    const anchor = el?.offsetParent as HTMLElement | null;
+    if (!el || !anchor) return;
+    const r = el.getBoundingClientRect();
+    const a = anchor.getBoundingClientRect();
+    const area = visibleArea(el);
+    const below = area.bottom - r.top - 8;
+    const above = a.top - area.top - 8;
+    if (r.bottom <= area.bottom - 8) return;            // tient en dessous : rien à faire
+    if (above > below) setPlace({ up: true, maxHeight: above < r.height ? above : undefined });
+    else setPlace({ up: false, maxHeight: below });
+  }, []);
+  const placed: React.CSSProperties = place.up ? { top: "auto", bottom: "calc(100% + 4px)" } : {};
+  const sized: React.CSSProperties = place.maxHeight ? { maxHeight: place.maxHeight, overflowY: "auto" } : {};
+  return (
+    <div ref={ref} className={`popover${className ? ` ${className}` : ""}`} style={{ ...style, ...placed, ...sized }}>
+      {children}
+    </div>
+  );
 }
 
 // ─── Petits éléments visuels ──────────────────────────────────────────────
