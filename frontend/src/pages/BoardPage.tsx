@@ -111,7 +111,7 @@ export default function BoardPage() {
         </div>
       )}
 
-      {tab === "table" && <TableView board={b} items={items} actions={actions} readOnly={readOnly} forceOpen={forceOpen} />}
+      {tab === "table" && <TableView board={b} items={items} actions={actions} readOnly={readOnly} forceOpen={forceOpen} searching={!!q} />}
       {tab === "kanban" && <KanbanView board={b} items={tasks} actions={actions} readOnly={readOnly} />}
       {tab === "gantt" && <GanttView board={b} items={items} actions={actions} readOnly={readOnly} />}
       {actions.impact && (

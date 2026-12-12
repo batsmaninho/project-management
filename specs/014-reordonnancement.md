@@ -1,6 +1,6 @@
 # 014 — Réordonner colonnes et groupes par glisser-déposer
 
-Statut : **Validée** — demande du propriétaire du 12/12/2026.
+Statut : **Implémentée** — demande du propriétaire du 12/12/2026.
 
 Complète TAB-10 et TAB-20 (réordonner colonnes et groupes, déjà permis par l'API
 via le champ `position`) et la spec 010 (vue Tableau). Sort de la section « Plus tard »
