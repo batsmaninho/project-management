@@ -1,6 +1,6 @@
 # 014 — Mise en ligne de démonstration sur Fly.io
 
-Statut : **Validée** (réponses du propriétaire du 12/12/2026)
+Statut : **Implémentée** (validée par le propriétaire le 12/12/2026)
 
 Objectif : pouvoir ouvrir l'application dans un navigateur, à une adresse publique, pour la montrer et la tester, en suivant la même méthode que pour Clario.
 Ce n'est **pas** l'hébergement cible : celui-ci reste à décider avec la DSI (VIS-13).
