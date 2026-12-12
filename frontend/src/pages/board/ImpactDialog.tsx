@@ -85,8 +85,9 @@ export default function ImpactDialog({ board, pending, onApply, onCancel }: {
         )}
       </div>
 
-      {/* DEP-52 : éléments décalés, jalons en premier */}
-      <table className="list impact-list">
+      {/* DEP-52 : éléments décalés, jalons en premier ; UI-06 : défile latéralement sur téléphone */}
+      <div className="table-wrap impact-list">
+      <table className="list">
         <thead><tr><th>Élément décalé</th><th>Avant</th><th>Après</th><th>Décalage</th></tr></thead>
         <tbody>
           {imp.shifts.map((s) => (
@@ -99,6 +100,7 @@ export default function ImpactDialog({ board, pending, onApply, onCancel }: {
           ))}
         </tbody>
       </table>
+      </div>
 
       {/* DEP-53 : chronologie globale du projet */}
       {scale && (
