@@ -17,8 +17,10 @@ from app.core.settings import get_settings
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
-# Limite simple des échecs de connexion : 10 par 5 minutes et par compte (e-mail).
-# Clé par e-mail : derrière un proxy, tous les utilisateurs partagent la même adresse IP.
+# AUTH-23 : 10 échecs par 5 minutes et par couple « e-mail + adresse IP ».
+# Un attaquant ne bloque que ses propres tentatives ; les collègues derrière le même
+# proxy restent indépendants. AUTH-25 : l'adresse vient de X-Forwarded-For seulement
+# si le proxy est déclaré dans FORWARDED_ALLOW_IPS (réglage d'uvicorn).
 _WINDOW_S, _MAX_ATTEMPTS = 300, 10
 _failures: dict[str, deque] = defaultdict(deque)
 
@@ -56,9 +58,10 @@ def login(body: LoginIn, request: Request, response: Response, db: Session = Dep
     settings = get_settings()
     if settings.AUTH_MODE != "local":
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Connexion par mot de passe désactivée")
-    key = body.email.lower()
+    email = body.email.lower()
+    key = f"{email}|{request.client.host if request.client else '?'}"
     _check_rate_limit(key)
-    user = db.scalar(select(User).where(func.lower(User.email) == key))
+    user = db.scalar(select(User).where(func.lower(User.email) == email))
     if user is None or not user.is_active or not verify_password(body.password, user.password_hash):
         _record_failure(key)
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "E-mail ou mot de passe incorrect")
