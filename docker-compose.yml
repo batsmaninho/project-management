@@ -87,5 +87,72 @@ services:
       - no-new-privileges:true
     cap_drop: [ALL]
 
+  # ─── Tests d'interface : docker compose run --rm --build e2e ───
+  # L'application complète tourne sur sa propre base, jetable et en mémoire,
+  # remplie avec les données de démonstration ; un navigateur la pilote.
+  # Repartir de zéro (base vide, application reconstruite) :
+  #   docker compose --profile tests rm -sf app-e2e db-e2e
+  db-e2e:
+    image: postgres:16
+    profiles: ["tests"]
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_DB: app_e2e
+      # Base jetable, jamais exposée hors de Docker : pas de mot de passe.
+      POSTGRES_HOST_AUTH_METHOD: trust
+    tmpfs:
+      - /var/lib/postgresql/data:uid=999,gid=999,mode=700
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d app_e2e"]
+      interval: 2s
+      retries: 20
+    user: postgres
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+
+  app-e2e:
+    image: project-app
+    profiles: ["tests"]
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    # Compte administrateur et réglages des tests (valeurs de test uniquement)
+    env_file: frontend/e2e/app-e2e.env
+    environment:
+      DATABASE_URL: postgresql+psycopg://app@db-e2e:5432/app_e2e
+    depends_on:
+      db-e2e:
+        condition: service_healthy
+    healthcheck:
+      interval: 2s
+      start_period: 60s
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+
+  # Pas de contrôle de santé : ce conteneur lance les tests puis s'arrête.
+  # kics-scan ignore-line
+  e2e:
+    image: project-e2e
+    profiles: ["tests"]
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.e2e
+    env_file: frontend/e2e/app-e2e.env
+    environment:
+      E2E_BASE_URL: http://app-e2e:8000
+    volumes:
+      - ./frontend/e2e:/app/frontend/e2e:ro
+      - ./frontend/playwright.config.ts:/app/frontend/playwright.config.ts:ro
+    # Chromium a besoin d'une mémoire partagée plus grande que celle par défaut
+    shm_size: "1gb"
+    depends_on:
+      app-e2e:
+        condition: service_healthy
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+
 volumes:
   pgdata:

@@ -47,6 +47,21 @@ docker run --rm -v "$(pwd):/tmp/lint" ghcr.io/oxsecurity/megalinter-cupcake:v9.0
 
 Les rapports sont écrits dans `megalinter-reports/` (ignoré par git). Sous PowerShell, remplacer `$(pwd)` par `${PWD}`.
 
+## Tests
+
+- **Back-end** (API, calculs, droits) : `docker compose run --rm tests`.
+- **Interface** (`frontend/e2e`, [Playwright](https://playwright.dev)) : un vrai navigateur pilote l'application
+  complète, sur une base jetable remplie avec les données de démonstration. Chaque test porte dans son titre
+  l'exigence qu'il vérifie et se lit comme un scénario (« le lecteur voit le projet mais ne peut rien modifier »).
+
+```bash
+docker compose run --rm --build e2e
+```
+
+Après une modification de l'application, repartir d'une application reconstruite et d'une base neuve :
+`docker compose --profile tests rm -sf app-e2e db-e2e`, puis relancer la commande ci-dessus.
+Les deux séries de tests tournent aussi sur GitHub à chaque pull request.
+
 ## Captures
 
 | | |

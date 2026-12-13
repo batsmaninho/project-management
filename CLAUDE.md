@@ -34,6 +34,7 @@ Le propriétaire ne relit pas le code : il valide les specs, puis teste dans l'i
 - Traçabilité spec ↔ tests : `python scripts/tracabilite.py` (`--detail` liste les exigences sans test)
 - Migrations : `cd backend && alembic revision --autogenerate -m "..."` puis `alembic upgrade head`
 - Lancer l'API : `cd backend && uvicorn app.main:app --reload`
+- Tests d'interface (Playwright, `frontend/e2e`) : `docker compose run --rm --build e2e` (application complète sur une base jetable, données de démonstration). Après un changement de l'application : `docker compose --profile tests rm -sf app-e2e db-e2e`, puis relancer. Une seule spec : ajouter `npx playwright test <fichier>` à la commande.
 - Interface en développement : `cd frontend && npm run dev` (vérification des types : `npx tsc -b`)
 - Tout lancer : `docker compose up --build`
 

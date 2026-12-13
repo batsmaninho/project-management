@@ -3,77 +3,14 @@
 # Cette liste ne doit que raccourcir : quand une exigence reçoit un test, la retirer.
 # Ajouter une ligne seulement avec une raison (après #), validée par le propriétaire.
 #
-# UI-* : pas encore de tests d'interface ; vérification visuelle par le propriétaire.
+# Les tests d'interface (frontend/e2e, Playwright) couvrent l'interface depuis le 13/12/2026. Restent :
+# - AUTH-02 : connexion Entra ID, pas encore réalisée ;
+# - CHG-02, DEP-03 : reprise des données par les migrations (demande une base migrée étape par étape) ;
+# - DEP-40 (Gantt : déplacer, étirer une barre), DEP-53 (chronologie de la fenêtre d'impact),
+#   UI-38 (menu qui s'ouvre au-dessus faute de place) : tests d'interface encore à écrire.
 AUTH-02
 CHG-02
-CHG-23
 DEP-03
 DEP-40
-DEP-41
-DEP-42
-DEP-43
 DEP-53
-ORD-04
-ORD-05
-ORD-06
-ORD-07
-ORD-10
-ORD-11
-ORD-12
-ORD-13
-ORD-20
-ORD-21
-ORD-22
-ORD-23
-ORD-25
-ORD-30
-ORD-31
-PORT-40
-PORT-41
-PORT-42
-SUB-20
-SUB-21
-SUB-22
-SUB-23
-UI-01
-UI-02
-UI-03
-UI-04
-UI-05
-UI-06
-UI-10
-UI-11
-UI-15
-UI-20
-UI-21
-UI-22
-UI-23
-UI-30
-UI-31
-UI-32
-UI-33
-UI-34
-UI-35
-UI-36
-UI-37
 UI-38
-UI-40
-UI-41
-UI-42
-UI-50
-UI-51
-UI-52
-UI-53
-UI-60
-UI-61
-UI-62
-UI-63
-UI-64
-UI-65
-UI-66
-UI-70
-UI-71
-UI-72
-UI-73
-UI-74
-UI-75
