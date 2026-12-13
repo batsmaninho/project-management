@@ -28,7 +28,7 @@ from pathlib import Path
 
 RACINE = Path(__file__).resolve().parent.parent
 SPECS = RACINE / "specs"
-TESTS = [RACINE / "backend" / "tests", RACINE / "frontend" / "src"]
+TESTS = [RACINE / "backend" / "tests", RACINE / "frontend" / "src", RACINE / "frontend" / "e2e"]
 LISTE_CONNUE = SPECS / "exigences-sans-test.txt"
 
 ID = r"[A-Z]{2,5}-\d{2}"

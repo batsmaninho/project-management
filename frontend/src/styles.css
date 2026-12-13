@@ -142,6 +142,9 @@ tr.audit-alert td:nth-child(3) { color: #b3243a; font-weight: 600; }
 .group-title { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; font-weight: 600; font-size: 16px; position: relative; }
 /* Le titre du groupe (et son menu) reste visible quand le tableau défile horizontalement */
 .board-scroll .group-title { position: sticky; left: 0; width: fit-content; z-index: 6; }
+/* … y compris défilé jusqu'au bout : le groupe s'étend sur toute la largeur du tableau,
+   sinon le titre, retenu dans son groupe, sort de l'écran avec lui. */
+.board-scroll .group { width: max-content; min-width: 100%; }
 .menu-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; color: var(--muted); padding: 4px 6px 8px; }
 .swatches { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; padding: 0 6px 8px; justify-items: center; }
 .swatch { width: 30px; height: 30px; border-radius: 50%; border: none; padding: 0; cursor: pointer; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 14px; font-weight: 700; transition: transform .1s; }

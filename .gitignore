@@ -6,3 +6,7 @@ __pycache__/
 node_modules/
 frontend/dist/
 megalinter-reports/
+
+# Tests d'interface (Playwright) : sessions et résultats locaux
+frontend/e2e/.etat/
+frontend/e2e/.resultats/

@@ -1,0 +1,19 @@
+# Image des tests d'interface : Playwright et son navigateur Chromium.
+# Les tests ne sont pas copiés : docker-compose monte frontend/e2e dans le conteneur,
+# ils portent donc toujours sur la version actuelle, sans reconstruire l'image.
+# Lancement : docker compose run --rm e2e
+# La version de l'image doit être celle de @playwright/test dans package.json.
+FROM mcr.microsoft.com/playwright:v1.66.0-noble
+
+WORKDIR /app/frontend
+COPY package.json package-lock.json ./
+# Certificat d'un proxy d'entreprise, optionnel (comme dans backend/Dockerfile)
+RUN --mount=type=secret,id=extra_ca,required=false \
+    if [ -f /run/secrets/extra_ca ]; then export NODE_EXTRA_CA_CERTS=/run/secrets/extra_ca; fi \
+    && npm ci --no-audit --no-fund
+COPY playwright.config.ts ./
+
+# Les tests tournent sans les droits root (utilisateur fourni par l'image Playwright)
+USER pwuser
+ENV E2E_ETAT=/tmp/e2e/etat E2E_RESULTATS=/tmp/e2e/resultats
+CMD ["npx", "playwright", "test"]

@@ -1,4 +1,4 @@
-# Tests back-end, types de l'interface et traçabilité spec ↔ tests (méthode SDD),
+# Tests back-end, tests et types de l'interface, et traçabilité spec ↔ tests (méthode SDD),
 # à chaque pull request vers main et à chaque fusion. Mêmes commandes qu'en local (voir CLAUDE.md).
 name: Tests
 
@@ -67,3 +67,24 @@ jobs:
       - name: Arrêter la base de test
         if: always()
         run: docker compose rm -sf db-test
+
+  interface:
+    name: Tests d'interface (Playwright)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      # docker-compose.yml lit .env pour le service « app » ; les tests ne l'utilisent pas
+      - name: Préparer .env
+        run: cp .env.example .env
+
+      - name: Construire l'application et l'image des tests
+        run: docker compose --profile tests build app-e2e e2e
+
+      - name: Lancer les tests (application complète sur une base en mémoire)
+        run: docker compose run --rm e2e
+
+      - name: Arrêter l'application de test
+        if: always()
+        run: docker compose --profile tests rm -sf app-e2e db-e2e
