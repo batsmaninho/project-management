@@ -24,6 +24,7 @@ from app.core.models import (
     ROLE_MEMBER,
     ROLE_OWNER,
     ROLE_VIEWER,
+    TEMPLATE_GROUP,
     TEMPLATE_PROJECT,
     Board,
     Group,
@@ -346,23 +347,49 @@ def peupler_achats(db: Session, admin: User, today: date) -> None:
     _modele_appel_d_offres(db, admin, ws, pf, thomas, ines, nadia, today)
 
 
+def _photographier(
+    db: Session, ws: Workspace, auteur: User, groupes: list[tuple[str, str, list[Tache]]],
+    projet: bool, fiche: dict | None = None,
+) -> dict:
+    """Photographie de modèle (MOD-05), prise comme « Enregistrer comme modèle » depuis un projet
+    de travail créé pour l'occasion, puis supprimé."""
+    from app.api.routes.workspaces import create_board_with_defaults
+
+    brouillon = create_board_with_defaults(db, ws.id, "Modèle en préparation")
+    for cle, valeur in (fiche or {}).items():
+        setattr(brouillon, cle, valeur)
+    remplir(db, brouillon, auteur, groupes)
+    db.refresh(brouillon)
+    contenu = snapshot(brouillon, list(brouillon.groups), with_project=projet)
+    # Suppression directe : la base supprime en cascade groupes, colonnes et tâches
+    for objet in [*brouillon.items, *brouillon.groups, *brouillon.columns, brouillon]:
+        db.expunge(objet)
+    db.execute(delete(Board).where(Board.id == brouillon.id))
+    return contenu
+
+
+def _modele(
+    db: Session, kind: str, nom: str, description: str, auteur: User, contenu: dict,
+    portefeuille_id: int | None = None, statut: str | None = None,
+) -> None:
+    """Modèle personnel (MOD-03) et, s'il est proposé, sa copie dans le portefeuille (MOD-20, MOD-21)."""
+    db.add(Template(kind=kind, name=nom, description=description, author_id=auteur.id, content=contenu))
+    if portefeuille_id is not None:
+        db.add(Template(kind=kind, name=nom, description=description, author_id=auteur.id,
+                        portfolio_id=portefeuille_id, status=statut, content=contenu))
+    db.flush()
+
+
 def _modele_appel_d_offres(
     db: Session, admin: User, ws: Workspace, pf: Portfolio, thomas: User, ines: User, nadia: User, today: date
 ) -> None:
-    """DEMO-50 : modèle personnel de Thomas Garnier, proposé au portefeuille et approuvé.
-
-    Le modèle est photographié (comme « Enregistrer comme modèle ») depuis un projet de travail,
-    supprimé ensuite.
-    """
-    from app.api.routes.workspaces import create_board_with_defaults
+    """DEMO-50 : modèle de projet de Thomas Garnier, proposé au portefeuille et approuvé.
+    DEMO-53 : modèle de groupe d'Inès Moreau, proposé au portefeuille, en attente."""
 
     def j(n: int) -> date:
         return today + timedelta(days=n)
 
-    brouillon = create_board_with_defaults(db, ws.id, "Appel d'offres type")
-    brouillon.sponsor, brouillon.priority = "Direction des achats", "medium"
-    brouillon.start_date, brouillon.end_date = j(0), j(90)
-    remplir(db, brouillon, admin, [
+    contenu = _photographier(db, ws, admin, [
         ("Expression du besoin", PETROLE, [
             Tache("Rédaction du cahier des charges", "todo", thomas, j(0), j(14), (5, 0)),
             Tache("Validation du besoin", "todo", nadia, j(15), deps=(0,), jalon=True),
@@ -379,17 +406,46 @@ def _modele_appel_d_offres(
             Tache("Choix du fournisseur", "todo", nadia, j(65), deps=(4, 5), jalon=True),
             Tache("Notification aux candidats", "todo", thomas, j(66), j(70), (1, 0), (6,)),
         ]),
-    ])
-    db.refresh(brouillon)
-    contenu = snapshot(brouillon, list(brouillon.groups), with_project=True)
-    description = "Les étapes d'un appel d'offres, de l'expression du besoin à l'attribution"
-    db.add_all([
-        Template(kind=TEMPLATE_PROJECT, name="Appel d'offres type", description=description,
-                 author_id=thomas.id, content=contenu),
-        Template(kind=TEMPLATE_PROJECT, name="Appel d'offres type", description=description,
-                 author_id=thomas.id, portfolio_id=pf.id, status=LINK_APPROVED, content=contenu),
-    ])
-    # Suppression directe : la base supprime en cascade groupes, colonnes et tâches
-    for objet in [*brouillon.items, *brouillon.groups, *brouillon.columns, brouillon]:
-        db.expunge(objet)
-    db.execute(delete(Board).where(Board.id == brouillon.id))
+    ], projet=True, fiche={"sponsor": "Direction des achats", "priority": "medium",
+                            "start_date": j(0), "end_date": j(90)})
+    _modele(db, TEMPLATE_PROJECT, "Appel d'offres type",
+            "Les étapes d'un appel d'offres, de l'expression du besoin à l'attribution",
+            thomas, contenu, pf.id, LINK_APPROVED)
+
+    contenu = _photographier(db, ws, admin, [
+        ("Questionnaire fournisseur", AMBRE, [
+            Tache("Envoi du questionnaire", "todo", ines, j(0), j(2), (1, 0)),
+            Tache("Relance des fournisseurs", "todo", ines, j(10), j(12), (1, 0), (0,)),
+            Tache("Synthèse des réponses", "todo", ines, j(20), j(25), (3, 0), (1,)),
+        ]),
+    ], projet=False)
+    _modele(db, TEMPLATE_GROUP, "Questionnaire fournisseur",
+            "Envoyer un questionnaire aux fournisseurs, relancer, faire la synthèse",
+            ines, contenu, pf.id, LINK_PENDING)
+
+
+def modeles_administrateur(db: Session, admin: User, camille: User, parc_pc: Board) -> None:
+    """DEMO-51, DEMO-52 : modèles personnels de l'administrateur, pour que « Mes modèles »
+    ne soit pas vide pour le seul compte qui se connecte."""
+    d = date
+    contenu = _photographier(db, parc_pc.workspace, admin, [
+        ("Revue juridique d'un contrat", PRUNE, [
+            Tache("Relecture des clauses", "todo", camille, d(2027, 3, 1), d(2027, 3, 10), (4, 0), sous=[
+                ("Clauses de responsabilité", "todo", 1, 0),
+                ("Clauses de résiliation", "todo", 1, 0),
+                ("Clauses de confidentialité", "todo", 1, 0),
+            ]),
+            Tache("Avis du juriste", "todo", camille, d(2027, 3, 11), d(2027, 3, 17), (2, 0), (0,)),
+            Tache("Validation juridique", "todo", admin, d(2027, 3, 18), deps=(1,), jalon=True),
+        ]),
+    ], projet=False)
+    _modele(db, TEMPLATE_GROUP, "Revue juridique d'un contrat",
+            "Relire les clauses d'un contrat, recueillir l'avis du juriste, valider", admin, contenu)
+
+    # MOD-05 : photographie du projet « Renouvellement parc PC » ; MOD-21 : proposé par un
+    # gestionnaire du portefeuille, il est approuvé directement
+    db.refresh(parc_pc)
+    contenu = snapshot(parc_pc, list(parc_pc.groups), with_project=True)
+    _modele(db, TEMPLATE_PROJECT, "Déploiement de postes de travail",
+            "Inventaire, déploiement site par site et reprise des anciens postes",
+            admin, contenu, parc_pc.portfolio_id, LINK_APPROVED)

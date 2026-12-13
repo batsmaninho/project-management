@@ -1,6 +1,7 @@
 # 016 — Données de démonstration : deux portefeuilles complets
 
 Statut : **Implémentée** — demande du propriétaire du 13/12/2026, validée le 13/12/2026.
+Complément « modèles de l'administrateur » (DEMO-51 à DEMO-53) : **Implémentée** — demande du propriétaire du 13/12/2026, validé le 13/12/2026.
 
 S'appuie sur les specs 002 (espaces et droits), 003 (tableaux), 004 (portefeuilles),
 011 (sous-éléments), 012 (charge), 013 (dates et dépendances) et 015 (modèles).
@@ -71,13 +72,22 @@ leur phase, leur météo, leurs dates, leur budget, leur criticité et leur stat
 
 - DEMO-50 : Un **modèle de projet** « Appel d'offres type » (groupes : Expression du besoin, Consultation, Analyse des offres, Attribution), créé par Thomas Garnier et **proposé au Portefeuille Achats**, est disponible à la création d'un projet.
 
+### Modèles de l'administrateur (complément)
+
+Seul l'administrateur se connecte (DEMO-03) : sans ce complément, sa page « Mes modèles », qui ne montre que
+les modèles dont il est l'auteur (MOD-41), serait vide, comme la liste « + Groupe → Depuis un modèle… ».
+
+- DEMO-51 : L'administrateur a un **modèle de groupe personnel** « Revue juridique d'un contrat » : 3 tâches (« Relecture des clauses », avec 3 sous-éléments, « Avis du juriste », puis le jalon « Validation juridique »), liées par des dépendances. Il apparaît dans « Mes modèles » et dans « + Groupe → Depuis un modèle… » de tous ses projets.
+- DEMO-52 : L'administrateur a un **modèle de projet personnel** « Déploiement de postes de travail », photographié depuis « Renouvellement parc PC » (MOD-05, MOD-07), et l'a **proposé au Portefeuille DSI**. Étant gestionnaire de ce portefeuille, sa proposition est **approuvée directement** (MOD-21) : elle apparaît dans « Mes propositions aux portefeuilles » et dans la section « Modèles » du Portefeuille DSI.
+- DEMO-53 : Inès Moreau a proposé au Portefeuille Achats un **modèle de groupe** « Questionnaire fournisseur » (3 tâches), **en attente** : les gestionnaires le voient dans la section « Modèles » du portefeuille, avec Approuver et Refuser (MOD-42). Il n'est pas proposé à la création tant qu'il n'est pas approuvé.
+
 ## Dates
 
 - DEMO-60 : Les dates des nouveaux projets et tâches sont **calculées à partir du jour du peuplement** (par exemple « début il y a 4 mois, fin dans 2 mois »), pour que la démonstration montre toujours des tâches en cours, à venir et en retard. Les dates de l'existant (DEMO-04, en 2027) ne changent pas ; les tâches ajoutées aux projets existants du Portefeuille DSI (DEMO-20, DEMO-21) restent dans les dates de leur projet, en 2027.
 
 ## Tests
 
-- DEMO-70 : Un test back-end peuple une base vide et vérifie les comptes ci-dessus (portefeuilles, projets par statut de rattachement, phases, météos, surcharge, projet en retard, tâches par statut, jalons, dépendances, sous-éléments, modèle), puis qu'un second peuplement ne crée rien.
+- DEMO-70 : Un test back-end peuple une base vide et vérifie les comptes ci-dessus (portefeuilles, projets par statut de rattachement, phases, météos, surcharge, projet en retard, tâches par statut, jalons, dépendances, sous-éléments, modèles), puis qu'un second peuplement ne crée rien.
 - DEMO-71 : Les tests d'interface existants passent. Ils ne sont ajustés que là où le second espace et le second portefeuille deviennent visibles (barre latérale, liste des portefeuilles, portefeuille d'arrivée) ; leurs vérifications sur l'existant (DEMO-04) ne changent pas.
 
 ## Hors périmètre
@@ -94,6 +104,7 @@ leur phase, leur météo, leurs dates, leur budget, leur criticité et leur stat
 4. **Phase « Terminé »** : un sixième projet approuvé, « Audit des fournisseurs critiques », est ajouté au portefeuille Achats (DEMO-32).
 5. **Météo d'un projet à l'état d'idée** : les quatre axes sont verts, l'outil n'ayant pas d'axe vide (DEMO-32).
 6. **Tests d'interface ajustés (DEMO-71)** : l'administrateur voyant deux espaces et deux portefeuilles, cinq tests d'interface sont ajustés (UI-01, UI-03, UI-04, UI-06, UI-15). À la connexion, l'administrateur arrive sur le « Portefeuille Achats », premier par ordre alphabétique (UI-04).
+7. **Pas de proposition refusée dans « Mes propositions »** : l'administrateur est gestionnaire des deux portefeuilles, ses propositions sont approuvées d'office (MOD-21) ; la démonstration n'en montre donc pas de refusée (DEMO-52).
 
 ## Questions ouvertes
 
