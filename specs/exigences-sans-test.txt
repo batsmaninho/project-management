@@ -4,7 +4,5 @@
 # Ajouter une ligne seulement avec une raison (après #), validée par le propriétaire.
 #
 # Les tests d'interface (frontend/e2e, Playwright) couvrent l'interface depuis le 13/12/2026. Restent :
-# - AUTH-02 : connexion Entra ID, pas encore réalisée ;
-# - CHG-02 : reprise des données par une migration (demande une base migrée étape par étape).
+# - AUTH-02 : connexion Entra ID, pas encore réalisée.
 AUTH-02
-CHG-02

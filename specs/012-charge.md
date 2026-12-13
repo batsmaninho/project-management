@@ -8,7 +8,6 @@ charge prévue et consommée, en jours-homme, total au niveau du projet, somme r
 ## Colonnes de charge
 
 - CHG-01 : Tout nouveau projet est créé avec deux colonnes de plus que celles de TAB-02 : **« Charge prévue »** et **« Charge consommée »**, de type nombre, en **jours-homme** (affichage « 2,5 j »).
-- CHG-02 : Les projets existants reçoivent ces deux colonnes lors de la mise à jour de l'application.
 - CHG-03 : Une valeur de charge est un nombre **positif ou nul**, avec au plus **deux décimales**. Toute autre valeur est refusée (TAB-32).
 - CHG-04 : Ces deux colonnes peuvent être renommées et déplacées, mais **pas supprimées** (les totaux du projet en dépendent).
 
