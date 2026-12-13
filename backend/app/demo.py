@@ -13,6 +13,7 @@ from datetime import date, timedelta
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
+from app.core.boards import create_board_with_defaults
 from app.core.copying import snapshot
 from app.core.models import (
     LINK_APPROVED,
@@ -150,8 +151,6 @@ def completer_dsi(db: Session, admin: User, camille: User, hugo: User, lea: User
 
 
 def _projet(db: Session, ws: Workspace, pf: Portfolio, nom: str, **fiche) -> Board:
-    from app.api.routes.workspaces import create_board_with_defaults
-
     board = create_board_with_defaults(db, ws.id, nom, fiche.pop("description", ""))
     board.portfolio_id = pf.id
     for cle, valeur in fiche.items():
@@ -353,8 +352,6 @@ def _photographier(
 ) -> dict:
     """Photographie de modèle (MOD-05), prise comme « Enregistrer comme modèle » depuis un projet
     de travail créé pour l'occasion, puis supprimé."""
-    from app.api.routes.workspaces import create_board_with_defaults
-
     brouillon = create_board_with_defaults(db, ws.id, "Modèle en préparation")
     for cle, valeur in (fiche or {}).items():
         setattr(brouillon, cle, valeur)

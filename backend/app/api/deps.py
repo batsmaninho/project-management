@@ -96,6 +96,21 @@ def get_board_checked(db: Session, user: User, board_id: int, min_role: str) -> 
     return board
 
 
+def get_child_checked(db: Session, model, obj_id: int, user: User, min_role: str):
+    """Charge une colonne, un groupe ou un élément et vérifie les droits sur son projet.
+    Renvoie 404 « Introuvable » si l'objet n'existe pas ou si l'utilisateur n'a pas accès à l'espace."""
+    obj = db.get(model, obj_id)
+    if obj is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Introuvable")
+    try:
+        board = get_board_checked(db, user, obj.board_id, min_role)
+    except HTTPException as exc:
+        if exc.status_code == status.HTTP_404_NOT_FOUND:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, "Introuvable") from None
+        raise
+    return obj, board
+
+
 def audit(
     db: Session,
     user: User | None,

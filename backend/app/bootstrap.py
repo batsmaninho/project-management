@@ -6,6 +6,7 @@ from datetime import date
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.core.boards import create_board_with_defaults
 from app.core.database import SessionLocal
 from app.core.models import (
     LINK_APPROVED,
@@ -14,6 +15,7 @@ from app.core.models import (
     PF_MANAGER,
     ROLE_MEMBER,
     ROLE_OWNER,
+    Group,
     Item,
     Portfolio,
     PortfolioMember,
@@ -24,6 +26,7 @@ from app.core.models import (
 from app.core.palette import PRUNE, SAUGE
 from app.core.security import hash_password
 from app.core.settings import get_settings
+from app.demo import completer_dsi, modeles_administrateur, peupler_achats
 
 log = logging.getLogger(__name__)
 
@@ -52,9 +55,7 @@ def seed_demo(db: Session, today: date | None = None) -> None:
 
     `today` : jour du peuplement, d'où partent les dates relatives (DEMO-60).
     """
-    from app.demo import completer_dsi, modeles_administrateur, peupler_achats
 
-    from app.api.routes.workspaces import create_board_with_defaults
 
     if db.scalar(select(func.count()).select_from(Workspace)):
         return
@@ -120,8 +121,6 @@ def seed_demo(db: Session, today: date | None = None) -> None:
         others.append(other)
     status_col, person_col, tl_col, planned_col, spent_col, dep_col = board.columns
     board.groups[0].title = "Cadrage"
-    from app.core.models import Group
-
     g2 = Group(board_id=board.id, title="Paramétrage", color=PRUNE, position=2)
     g3 = Group(board_id=board.id, title="Formation & bascule", color=SAUGE, position=3)
     db.add_all([g2, g3])
