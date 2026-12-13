@@ -5,12 +5,6 @@
 #
 # Les tests d'interface (frontend/e2e, Playwright) couvrent l'interface depuis le 13/12/2026. Restent :
 # - AUTH-02 : connexion Entra ID, pas encore réalisée ;
-# - CHG-02, DEP-03 : reprise des données par les migrations (demande une base migrée étape par étape) ;
-# - DEP-40 (Gantt : déplacer, étirer une barre), DEP-53 (chronologie de la fenêtre d'impact),
-#   UI-38 (menu qui s'ouvre au-dessus faute de place) : tests d'interface encore à écrire.
+# - CHG-02 : reprise des données par une migration (demande une base migrée étape par étape).
 AUTH-02
 CHG-02
-DEP-03
-DEP-40
-DEP-53
-UI-38

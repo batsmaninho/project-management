@@ -8,7 +8,6 @@ Complète les specs 003 (colonnes), 004 (indicateurs), 011 (sous-éléments) et 
 
 - DEP-01 : Nouveau type de colonne **« Chronologie »** : une date de **début** et une date de **fin** (`AAAA-MM-JJ`). Le début doit être antérieur ou égal à la fin. Les deux dates sont renseignées ensemble ou pas du tout.
 - DEP-02 : Tout nouveau projet a une colonne « Chronologie », intitulée **« Début → Fin »**, **à la place** de la colonne « Échéance » de TAB-02.
-- DEP-03 : Dans les projets existants, la colonne « Échéance » devient une colonne « Chronologie » : début = fin = ancienne échéance.
 - DEP-04 : La colonne « Date » simple reste disponible pour d'autres usages (date de livraison, de comité…).
 - DEP-06 : Ergonomie (décision du 11/12/2026) : la cellule affiche toujours **début → fin avec l'année, et la durée dans une pastille à droite** (« 04/01/2027 → 15/01/2027 » suivi de la pastille « 12 j » ; décision du 12/12/2026), même si début = fin ; vide, elle affiche « Début → Fin » pour inviter à saisir les deux dates. Un jalon affiche sa date unique « ◆ 10/02/2027 ». Les colonnes « Chronologie » des projets existants sont renommées « Début → Fin ».
 - DEP-05 : Un élément est **en retard** (PORT-11) s'il n'est pas terminé et que sa date de **fin** est dépassée.
