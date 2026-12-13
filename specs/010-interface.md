@@ -1,10 +1,11 @@
 # 010 — Interface utilisateur v0
 
 Statut : **Implémentée** (v0) — validée le 11/12/2026, le propriétaire a délégué la proposition
-(« en exploratoire, propose dans l'idée d'un Monday »). Elle sera affinée à l'usage.
+(« en exploratoire »). Elle sera affinée à l'usage.
+Section « Identité visuelle » : **Brouillon** (13/12/2026), voir en bas.
 
-Ergonomie inspirée de Monday (que les utilisateurs connaissent), en plus léger.
-Identité visuelle propre à l'outil, pas de copie de Monday. Nom provisoire : « Project ».
+Ergonomie familière des outils de suivi en tableaux (groupes, colonnes typées), en plus léger.
+Identité visuelle propre à l'outil, sans reprendre celle d'un produit existant. Nom provisoire : « Project ».
 
 ## Structure générale
 
@@ -31,7 +32,7 @@ Identité visuelle propre à l'outil, pas de copie de Monday. Nom provisoire : �
 - UI-22 : Barre d'outils : « + Nouvel élément », recherche par nom, export Excel.
 - UI-23 : Les lecteurs voient tout mais ne peuvent rien modifier (champs non éditables, boutons masqués).
 
-### Vue Tableau (façon Monday)
+### Vue Tableau
 
 - UI-30 : Groupes les uns sous les autres, avec leur couleur (bandeau à gauche), repliables, renommables ; « + Groupe » en bas.
 - UI-31 : Chaque ligne : nom de l'élément puis une cellule par colonne ; nombre d'éléments affiché à côté du titre du groupe.
@@ -77,9 +78,35 @@ Identité visuelle propre à l'outil, pas de copie de Monday. Nom provisoire : �
 
 > UI-74 s'appelait par erreur UI-72 (doublon avec la page Administration), corrigé le 12/12/2026.
 
+## Identité visuelle — à venir (Brouillon, 13/12/2026)
+
+Objectif : une apparence propre à l'outil. La palette et l'affichage actuels reprennent ceux
+d'un produit du marché (couleurs au code près, cellules de statut pleines, bandeau de groupe) ;
+ils sont remplacés. La logique vert / orange / rouge est conservée.
+
+Quand cette section sera validée, UI-30 et UI-32 seront modifiées ainsi :
+
+- **UI-30** devient : groupes les uns sous les autres, chacun avec sa couleur affichée par une **pastille devant le titre** (plus de bandeau vertical à gauche), repliables, renommables ; « + Groupe » en bas.
+- **UI-32** devient : identique, sauf le statut, affiché en **badge** : fond pâle, point et texte dans la couleur de l'étiquette (texte plus foncé pour rester lisible). La cellule n'est plus entièrement colorée.
+
+Nouvelles exigences :
+
+- UI-80 : Toutes les couleurs de l'interface sont définies à **un seul endroit** (une palette) ; aucun code couleur ailleurs dans l'interface.
+- UI-81 : Palette des groupes et des étiquettes, 8 couleurs : pétrole `#1d6f8a` (couleur par défaut d'un nouveau groupe ou d'une nouvelle étiquette), indigo `#4f5bd5`, prune `#8e4a8c`, sauge `#3f8f5f`, ambre `#d97706`, brique `#c2410c`, ardoise `#64748b`, sable `#b08a4a`.
+- UI-82 : Étiquettes par défaut d'une colonne statut : À faire (ardoise), En cours (ambre), Bloqué (brique), Terminé (sauge, « terminé »).
+- UI-83 : Météo et indicateurs : vert = sauge `#3f8f5f`, orange = ambre `#d97706`, rouge = brique `#c2410c`.
+- UI-84 : La pastille d'initiales d'une personne a une couleur de la palette UI-81 **calculée à partir de son nom** : la même personne a la même couleur partout.
+- UI-85 : Couleur principale de l'interface (boutons, liens, sélection) : pétrole `#1d6f8a`. Texte : `#1f2937`, texte secondaire : `#6b7280`.
+- UI-86 : Une migration remplace, dans les données existantes (groupes, étiquettes, modèles), chaque couleur de l'ancienne palette par son équivalent : `#579bfc` → pétrole, `#a25ddc` → prune, `#00c875` et `#037f4c` → sauge, `#fdab3d` → ambre, `#e2445c` et `#ff7575` → brique, `#c4c4c4` → ardoise, `#66ccff` → indigo. Une couleur hors de l'ancienne palette n'est pas modifiée.
+
+Questions ouvertes :
+
+- Les codes couleur ci-dessus conviennent-ils ?
+- Le nom définitif de l'outil (remplace « Project ») : traité à part, avec le README.
+
 ## Plus tard (hors v0)
 
 - Réordonner les éléments par glisser-déposer ; redimensionner les colonnes. (Colonnes et groupes : voir [014-reordonnancement.md](014-reordonnancement.md).)
 - Filtre par personne, vues enregistrées.
-- Mode sombre, identité visuelle définitive.
+- Mode sombre.
 - Rafraîchissement automatique / temps réel.
