@@ -8,7 +8,7 @@ let espace: { id: number; nom: string; projets: number[] };
 const COLONNES = ["Statut", "Responsable", "Début → Fin", "Charge prévue", "Charge consommée", "Dépend de"];
 
 /** Projet neuf, avec des groupes en plus du groupe par défaut (« Nouveau groupe », bleu). */
-async function preparer(page: Page, groupes: [string, string][] = [["Groupe B", "#a25ddc"], ["Groupe C", "#00c875"]]) {
+async function preparer(page: Page, groupes: [string, string][] = [["Groupe B", "#8e4a8c"], ["Groupe C", "#3f8f5f"]]) {
   espace = await creerEspace(page, ["Projet à réordonner"]);
   const projet = espace.projets[0]!;
   for (const [title, color] of groupes) {
@@ -69,7 +69,7 @@ test.describe("Colonnes", () => {
     // ORD-12 : barre verticale colorée, sur toute la hauteur de l'en-tête, entre les deux colonnes
     const barre = page.locator(".drop-bar.column");
     await expect(barre).toBeVisible();
-    await expect(barre).toHaveCSS("background-color", "rgb(61, 109, 234)");  // couleur d'accent (--primary)
+    await expect(barre).toHaveCSS("background-color", "rgb(29, 111, 138)");  // couleur d'accent (--primary)
     const bb = (await barre.boundingBox())!;
     const thead = (await groupe(page, "Nouveau groupe").locator("thead").boundingBox())!;
     expect(bb.width).toBe(4);
@@ -191,7 +191,7 @@ test.describe("Groupes", () => {
     // ORD-22 : ligne horizontale épaisse, de la couleur du groupe déplacé, avant le premier groupe
     const barre = page.locator(".drop-bar.group");
     await expect(barre).toBeVisible();
-    await expect(barre).toHaveCSS("background-color", "rgb(0, 200, 117)");
+    await expect(barre).toHaveCSS("background-color", "rgb(63, 143, 95)");
     const bb = (await barre.boundingBox())!;
     expect(bb.height).toBe(4);
     expect(bb.width).toBeGreaterThan(300);
@@ -231,7 +231,7 @@ test.describe("Groupes", () => {
   });
 
   test("ORD-23 : près du bas de la fenêtre, la page défile pendant le glisser d'un groupe", async ({ page }) => {
-    const groupes: [string, string][] = Array.from({ length: 12 }, (_, i) => [`Groupe ${i + 2}`, "#a25ddc"]);
+    const groupes: [string, string][] = Array.from({ length: 12 }, (_, i) => [`Groupe ${i + 2}`, "#8e4a8c"]);
     await preparer(page, groupes);
     await page.setViewportSize({ width: 1400, height: 500 });
     await groupe(page, "Nouveau groupe").locator(".group-title").hover();

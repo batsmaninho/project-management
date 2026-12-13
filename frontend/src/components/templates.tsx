@@ -269,7 +269,7 @@ export function PortfolioTemplatesSection({ portfolioId, isManager }: { portfoli
   return (
     <>
       {isManager && pending.length > 0 && (
-        <div className="card" style={{ marginBottom: 18, borderColor: "#fdab3d" }}>
+        <div className="card" style={{ marginBottom: 18, borderColor: "var(--amber)" }}>
           <h3>Modèles proposés ({pending.length})</h3>
           {pending.map((t) => (
             <div key={t.id} className="member-row">

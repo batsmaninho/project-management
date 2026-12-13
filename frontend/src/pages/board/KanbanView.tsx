@@ -1,3 +1,4 @@
+import { foncee, pale, SANS_STATUT } from "../../palette";
 import { DndContext, PointerSensor, useDraggable, useDroppable, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
 import { formatDate, todayIso, type Board, type Item } from "../../api";
 import { Avatar } from "../../components/ui";
@@ -16,7 +17,7 @@ export default function KanbanView({ board, items, actions, readOnly }: {
 
   const key = String(statusCol.id);
   const lanes = [...statusLabels(statusCol).map((l) => ({ id: l.id, label: l.label, color: l.color })),
-    { id: NONE, label: "Sans statut", color: "#9699a6" }];
+    { id: NONE, label: "Sans statut", color: SANS_STATUT }];
   const laneOf = (item: Item) => {
     const v = item.values[key];
     return lanes.some((l) => l.id === v) ? (v as string) : NONE;
@@ -37,7 +38,7 @@ export default function KanbanView({ board, items, actions, readOnly }: {
           const laneItems = items.filter((i) => laneOf(i) === lane.id);
           return (
             <Lane key={lane.id} id={lane.id}>
-              <div className="kanban-col-head" style={{ background: lane.color }}>
+              <div className="kanban-col-head" style={{ background: pale(lane.color), color: foncee(lane.color), borderTopColor: lane.color }}>
                 <span>{lane.label}</span><span>{laneItems.length}</span>
               </div>
               {laneItems.map((item) => (

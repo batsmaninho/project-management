@@ -95,7 +95,7 @@ test("UI-75 : journal de la plateforme : colonnes, filtre, échecs de connexion 
   await page.locator("select").selectOption({ label: "Connexions" });
   const echec = page.locator("tr.audit-alert", { hasText: "Échec de connexion" }).first();
   await expect(echec).toBeVisible();
-  await expect(echec.locator("td").nth(2)).toHaveCSS("color", "rgb(179, 36, 58)");
+  await expect(echec.locator("td").nth(2)).toHaveCSS("color", "rgb(136, 46, 8)");
   await page.locator("select").selectOption({ label: "Portefeuilles" });
   await expect(page.locator("tr.audit-alert")).toHaveCount(0);
 });

@@ -20,6 +20,7 @@ from app.core.models import (
     Workspace,
     WorkspaceMember,
 )
+from app.core.palette import PRUNE, SAUGE
 from app.core.security import hash_password
 from app.core.settings import get_settings
 
@@ -115,8 +116,8 @@ def seed_demo(db: Session) -> None:
     board.groups[0].title = "Cadrage"
     from app.core.models import Group
 
-    g2 = Group(board_id=board.id, title="Paramétrage", color="#a25ddc", position=2)
-    g3 = Group(board_id=board.id, title="Formation & bascule", color="#00c875", position=3)
+    g2 = Group(board_id=board.id, title="Paramétrage", color=PRUNE, position=2)
+    g3 = Group(board_id=board.id, title="Formation & bascule", color=SAUGE, position=3)
     db.add_all([g2, g3])
     db.flush()
     # (groupe, nom, statut, personne, début, fin, prévu, consommé, dépend de [index], jalon)

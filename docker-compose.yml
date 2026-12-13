@@ -144,6 +144,8 @@ services:
       E2E_BASE_URL: http://app-e2e:8000
     volumes:
       - ./frontend/e2e:/app/frontend/e2e:ro
+      # Lu par le test UI-80 (aucun code couleur hors de palette.ts)
+      - ./frontend/src:/app/frontend/src:ro
       - ./frontend/playwright.config.ts:/app/frontend/playwright.config.ts:ro
     # Chromium a besoin d'une mémoire partagée plus grande que celle par défaut
     shm_size: "1gb"

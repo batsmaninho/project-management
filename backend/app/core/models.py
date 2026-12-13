@@ -28,6 +28,7 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base
+from app.core.palette import COULEUR_PAR_DEFAUT
 
 
 def utcnow() -> datetime:
@@ -215,7 +216,7 @@ class Group(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     board_id: Mapped[int] = mapped_column(ForeignKey("boards.id", ondelete="CASCADE"), index=True)
     title: Mapped[str] = mapped_column(String(255))
-    color: Mapped[str] = mapped_column(String(20), default="#579bfc")
+    color: Mapped[str] = mapped_column(String(20), default=COULEUR_PAR_DEFAUT)
     position: Mapped[float] = mapped_column(Float, default=0)
 
     board: Mapped[Board] = relationship(back_populates="groups")

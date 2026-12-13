@@ -67,13 +67,13 @@ test("PORT-41 UI-61 : tri par colonne, filtres par phase et par météo", async 
   await expect(lignes(page)).toHaveCount(2);
 });
 
-test("PORT-42 UI-62 : frise chronologique des projets datés, couleur de la météo globale", async ({ page }) => {
+test("PORT-42 UI-62 UI-83 : frise chronologique des projets datés, couleur de la météo globale", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Frise chronologique" })).toBeVisible();
   const rangs = page.locator(".gantt-row");
   await expect(rangs.locator(".gantt-label")).toHaveText([DEMO.erp, DEMO.parcPc]);
   // ERP : météo globale orange ; parc PC : vert
-  await expect(rangs.nth(0).locator(".gantt-bar")).toHaveCSS("background-color", "rgb(253, 171, 61)");
-  await expect(rangs.nth(1).locator(".gantt-bar")).toHaveCSS("background-color", "rgb(0, 200, 117)");
+  await expect(rangs.nth(0).locator(".gantt-bar")).toHaveCSS("background-color", "rgb(217, 119, 6)");
+  await expect(rangs.nth(1).locator(".gantt-bar")).toHaveCSS("background-color", "rgb(63, 143, 95)");
   // La barre de l'ERP (janvier → juin 2027) commence avant celle du parc PC (février → septembre)
   const erp = (await rangs.nth(0).locator(".gantt-bar").boundingBox())!;
   const pc = (await rangs.nth(1).locator(".gantt-bar").boundingBox())!;

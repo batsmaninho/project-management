@@ -83,7 +83,7 @@ Identité visuelle propre à l'outil, sans reprendre celle d'un produit existant
 Apparence propre à l'outil, qui garde la logique vert / orange / rouge.
 
 - UI-80 : Toutes les couleurs de l'interface sont définies à **un seul endroit** (une palette) ; aucun code couleur ailleurs dans l'interface.
-- UI-81 : Palette des groupes et des étiquettes, 8 couleurs : pétrole `#1d6f8a` (couleur par défaut d'un nouveau groupe ou d'une nouvelle étiquette), indigo `#4f5bd5`, prune `#8e4a8c`, sauge `#3f8f5f`, ambre `#d97706`, brique `#c2410c`, ardoise `#64748b`, sable `#b08a4a`.
+- UI-81 : Palette des groupes et des étiquettes, 8 couleurs : pétrole `#1d6f8a`, indigo `#4f5bd5`, prune `#8e4a8c`, sauge `#3f8f5f`, ambre `#d97706`, brique `#c2410c`, ardoise `#64748b`, sable `#b08a4a`. Le menu « ⋯ » du groupe propose ces 8 couleurs dans cet ordre. Un groupe ajouté par « + Groupe » prend la couleur suivante de la palette ; le pétrole est la couleur d'un groupe créé sans couleur choisie et d'une nouvelle étiquette.
 - UI-82 : Étiquettes par défaut d'une colonne statut : À faire (ardoise), En cours (ambre), Bloqué (brique), Terminé (sauge, « terminé »).
 - UI-83 : Météo et indicateurs : vert = sauge `#3f8f5f`, orange = ambre `#d97706`, rouge = brique `#c2410c`.
 - UI-84 : La pastille d'initiales d'une personne a une couleur de la palette UI-81 **calculée à partir de son nom** : la même personne a la même couleur partout.

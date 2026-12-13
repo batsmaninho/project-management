@@ -6,6 +6,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 from pydantic_core import PydanticCustomError
 
+from app.core.palette import COULEUR_PAR_DEFAUT
 from app.core.security import PASSWORD_TOO_LONG, password_too_long
 
 Role = Literal["owner", "member", "viewer"]
@@ -328,7 +329,7 @@ class ColumnUpdate(BaseModel):
 
 class GroupCreate(BaseModel):
     title: str = Field(min_length=1, max_length=255)
-    color: str = Field(default="#579bfc", pattern=r"^#[0-9a-fA-F]{6}$")
+    color: str = Field(default=COULEUR_PAR_DEFAUT, pattern=r"^#[0-9a-fA-F]{6}$")
 
 
 class GroupUpdate(BaseModel):

@@ -1,3 +1,4 @@
+import { foncee, pale } from "../../palette";
 import { useState } from "react";
 import { daysBetween, formatDate, formatDays, todayIso, type Board, type Column, type Item, type Timeline } from "../../api";
 import { Avatar, Popover } from "../../components/ui";
@@ -49,14 +50,14 @@ export function Cell({ board, column, item, readOnly, onChange, subItems = [] }:
     const label = statusLabels(column).find((l) => l.id === raw);
     return (
       <div className="cell-wrap">
-        <div className={`cell status${readOnly ? " readonly" : ""}`} style={{ background: label?.color ?? "#c4c4c4" }} onClick={open}>
-          {label?.label ?? ""}
+        <div className={`cell status${readOnly ? " readonly" : ""}`} onClick={open}>
+          {label && <StatusBadge color={label.color} label={label.label} />}
         </div>
         {editing && (
           <Popover onClose={close} style={{ top: 40, left: "50%", transform: "translateX(-50%)" }}>
             {statusLabels(column).map((l) => (
-              <button key={l.id} className="opt label-opt" style={{ background: l.color }} onClick={() => { close(); onChange(l.id); }}>
-                {l.label || " "}
+              <button key={l.id} className="opt label-opt" onClick={() => { close(); onChange(l.id); }}>
+                <StatusBadge color={l.color} label={l.label || " "} />
               </button>
             ))}
             <button className="opt" onClick={() => { close(); onChange(null); }}>Effacer</button>
@@ -269,5 +270,14 @@ function DependencyCell({ board, item, value, readOnly, onChange }: {
         </Popover>
       )}
     </div>
+  );
+}
+
+/** UI-32 : statut en badge — fond pâle, point et texte dans la couleur de l'étiquette. */
+export function StatusBadge({ color, label }: { color: string; label: string }) {
+  return (
+    <span className="status-badge" style={{ background: pale(color), color: foncee(color), "--c": color } as React.CSSProperties}>
+      {label}
+    </span>
   );
 }
