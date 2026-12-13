@@ -1,6 +1,6 @@
 # 016 — Données de démonstration : deux portefeuilles complets
 
-Statut : **Validée** — demande du propriétaire du 13/12/2026, validée le 13/12/2026.
+Statut : **Implémentée** — demande du propriétaire du 13/12/2026, validée le 13/12/2026.
 
 S'appuie sur les specs 002 (espaces et droits), 003 (tableaux), 004 (portefeuilles),
 011 (sous-éléments), 012 (charge), 013 (dates et dépendances) et 015 (modèles).
@@ -78,7 +78,7 @@ leur phase, leur météo, leurs dates, leur budget, leur criticité et leur stat
 ## Tests
 
 - DEMO-70 : Un test back-end peuple une base vide et vérifie les comptes ci-dessus (portefeuilles, projets par statut de rattachement, phases, météos, surcharge, projet en retard, tâches par statut, jalons, dépendances, sous-éléments, modèle), puis qu'un second peuplement ne crée rien.
-- DEMO-71 : Les tests d'interface existants passent sans modification (conséquence de DEMO-04).
+- DEMO-71 : Les tests d'interface existants passent. Ils ne sont ajustés que là où le second espace et le second portefeuille deviennent visibles (barre latérale, liste des portefeuilles, portefeuille d'arrivée) ; leurs vérifications sur l'existant (DEMO-04) ne changent pas.
 
 ## Hors périmètre
 
@@ -93,6 +93,7 @@ leur phase, leur météo, leurs dates, leur budget, leur criticité et leur stat
 3. **Pas de mot de passe pour les comptes de démonstration** pour l'instant (DEMO-03) : seul l'administrateur initial se connecte. Julien Roux reste lecteur, ce qui se voit dans la liste des membres.
 4. **Phase « Terminé »** : un sixième projet approuvé, « Audit des fournisseurs critiques », est ajouté au portefeuille Achats (DEMO-32).
 5. **Météo d'un projet à l'état d'idée** : les quatre axes sont verts, l'outil n'ayant pas d'axe vide (DEMO-32).
+6. **Tests d'interface ajustés (DEMO-71)** : l'administrateur voyant deux espaces et deux portefeuilles, cinq tests d'interface sont ajustés (UI-01, UI-03, UI-04, UI-06, UI-15). À la connexion, l'administrateur arrive sur le « Portefeuille Achats », premier par ordre alphabétique (UI-04).
 
 ## Questions ouvertes
 

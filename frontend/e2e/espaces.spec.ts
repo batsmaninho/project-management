@@ -61,7 +61,8 @@ test("UI-15 : « Nouveau projet » : nom et portefeuille facultatif", async ({ p
   await entree(page, espace.nom).getByTitle("Nouveau projet").click();
   const fenetre = page.getByRole("dialog", { name: "Nouveau projet" });
   const portefeuille = fenetre.locator("select");
-  await expect(portefeuille.locator("option")).toHaveText(["Aucun — projet local", DEMO.portefeuille]);
+  // DEMO-71 : l'administrateur est gestionnaire des deux portefeuilles de démonstration
+  await expect(portefeuille.locator("option")).toHaveText(["Aucun — projet local", DEMO.portefeuilleAchats, DEMO.portefeuille]);
   await expect(portefeuille).toHaveValue("");
   const creer = fenetre.getByRole("button", { name: "Créer le projet" });
   await expect(creer).toBeDisabled();

@@ -18,7 +18,7 @@ Ouvrir http://localhost:8000 et se connecter avec `INITIAL_ADMIN_EMAIL` / `INITI
 
 Sous Windows, pas à pas : [docs/lancer-en-local-windows.md](docs/lancer-en-local-windows.md).
 
-- `SEED_DEMO=true` crée au premier démarrage un espace, trois projets et un portefeuille de démonstration.
+- `SEED_DEMO=true` crée au premier démarrage, sur une base vide, deux espaces et deux portefeuilles de démonstration complets (DSI et Achats, spec 016).
 - Phase exploratoire : après un changement de schéma, `docker compose down -v` repart d'une base vide.
 - Derrière un proxy d'entreprise ou un registre interne : voir les options en tête de `backend/Dockerfile`
   (certificat via `--secret id=extra_ca`, images de base via `--build-arg NODE_IMAGE=… PYTHON_IMAGE=…`).

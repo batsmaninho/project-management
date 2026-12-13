@@ -27,13 +27,14 @@ test.describe("Sans être connecté", () => {
     await expect(page.getByLabel("E-mail")).toBeVisible();
   });
 
+  // DEMO-71 : gestionnaire des deux portefeuilles, il arrive sur le premier par ordre alphabétique
   test("UI-04 : l'administrateur, gestionnaire d'un portefeuille, arrive sur ce portefeuille", async ({ page }) => {
     await page.goto("/");
     await page.getByLabel("E-mail").fill(ADMIN.email);
     await page.getByLabel("Mot de passe").fill(ADMIN.password);
     await page.getByRole("button", { name: "Se connecter" }).click();
     await expect(page).toHaveURL(/\/portfolios\/\d+$/);
-    await expect(page.getByRole("heading", { level: 1 })).toContainText(DEMO.portefeuille);
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(DEMO.portefeuilleAchats);
   });
 
   test("UI-04 : sans portefeuille, on arrive sur son premier projet", async ({ page }) => {

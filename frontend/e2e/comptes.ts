@@ -29,6 +29,9 @@ export const DEMO = {
   erp: "Déploiement nouvel ERP",
   parcPc: "Renouvellement parc PC",
   portail: "Portail fournisseurs",
+  // Spec 016 : second espace et second portefeuille, visibles par l'administrateur (DEMO-02)
+  espaceAchats: "Direction des achats",
+  portefeuilleAchats: "Portefeuille Achats",
 };
 
 import type { Page } from "@playwright/test";

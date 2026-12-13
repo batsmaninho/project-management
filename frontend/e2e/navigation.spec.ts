@@ -14,7 +14,9 @@ test("UI-01 : la barre latérale montre portefeuilles, espaces et projets, admin
   for (const projet of [DEMO.erp, DEMO.parcPc, DEMO.portail]) {
     await expect(barre.getByRole("link", { name: projet })).toBeVisible();
   }
-  await expect(barre.getByTitle("Nouveau projet")).toBeVisible();
+  // « + Projet » dans chaque espace : celui des opérations et celui des achats (DEMO-71)
+  await expect(barre.getByText(DEMO.espaceAchats)).toBeVisible();
+  await expect(barre.getByTitle("Nouveau projet")).toHaveCount(2);
   // Administrateur : lien Administration ; utilisateur connecté et déconnexion
   await expect(barre.getByRole("link", { name: /Administration/ })).toBeVisible();
   await expect(barre.getByText(ADMIN.name, { exact: true })).toBeVisible();
@@ -50,6 +52,9 @@ test("UI-01 : « Se déconnecter » ramène à la page de connexion", async ({ b
 test("UI-03 : interface en français, dates au format JJ/MM/AAAA", async ({ page }) => {
   await page.goto("/");
   await expect(page).toHaveURL(/\/portfolios\//);
+  // DEMO-71 : on arrive sur le portefeuille Achats ; l'ERP est dans le Portefeuille DSI
+  await page.locator("nav.sidebar").getByRole("link", { name: DEMO.portefeuille }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(DEMO.portefeuille);
   // Projet ERP de démonstration : du 4 janvier au 30 juin 2027
   const ligne = page.locator("table.list tr", { hasText: DEMO.erp });
   await expect(ligne).toContainText("04/01/2027 → 30/06/2027");
@@ -92,7 +97,8 @@ test.describe("Sur téléphone", () => {
     await page.goto("/");
     await page.getByRole("button", { name: "Menu" }).click();
     // Fenêtre « Nouveau projet » : la plus haute des fenêtres de la barre latérale
-    await page.locator("nav.sidebar").getByTitle("Nouveau projet").click();
+    // DEMO-71 : deux espaces, donc deux « + Projet » ; on prend le premier
+    await page.locator("nav.sidebar").getByTitle("Nouveau projet").first().click();
     const fenetre = page.getByRole("dialog");
     await expect(fenetre).toBeVisible();
     const cadre = (await fenetre.boundingBox())!;
