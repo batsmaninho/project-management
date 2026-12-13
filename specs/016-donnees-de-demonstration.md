@@ -85,8 +85,12 @@ leur phase, leur météo, leurs dates, leur budget, leur criticité et leur stat
 - Commande pour vider puis recréer la démonstration sur une base non vide.
 - Historique d'audit fictif (les entrées d'audit ne sont pas simulées).
 
+## Décisions du 13/12/2026
+
+1. **Le Portefeuille DSI garde ses 3 projets** (2 approuvés, 1 en attente) : on n'y ajoute pas de projet, les tests d'interface qui comptent ses lignes restent inchangés. Le portefeuille Achats sert de vitrine complète.
+2. **Dates relatives acceptées (DEMO-60)** : les nouvelles données sont datées par rapport au jour du peuplement ; l'ERP reste en 2027, les deux portefeuilles n'ont donc pas la même époque.
+3. **Pas de mot de passe pour les comptes de démonstration** pour l'instant (DEMO-03) : seul l'administrateur initial se connecte. Julien Roux reste lecteur, ce qui se voit dans la liste des membres.
+
 ## Questions ouvertes
 
-1. **Nombre de projets dans le Portefeuille DSI.** Il garde ses 3 projets (2 approuvés, 1 en attente), car les tests d'interface vérifient ces nombres. Faut-il y ajouter 1 ou 2 projets approuvés pour qu'il soit aussi fourni que le portefeuille Achats ? Il faudrait alors corriger quelques tests d'interface (nombres de lignes et ordre de tri attendus). *Proposition : non, le portefeuille Achats sert de vitrine complète.*
-2. **Dates relatives (DEMO-60).** Les nouvelles données seraient datées par rapport au jour du peuplement, alors que l'ERP reste en 2027. Les deux portefeuilles n'auraient donc pas la même époque. Est-ce acceptable, ou préférez-vous des dates fixes partout ?
-3. **Julien Roux lecteur** de l'espace et du portefeuille : utile pour montrer les droits, mais il ne peut pas se connecter (DEMO-03). Faut-il plutôt donner un mot de passe de démonstration à quelques comptes pour montrer les différents rôles ?
+Aucune.
