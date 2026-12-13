@@ -7,6 +7,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from app import bootstrap
+from app.api import erreurs
 from app.api.routes import auth, boards, portfolios, templates, users, workspaces
 from app.core.settings import get_settings
 
@@ -42,6 +43,7 @@ def create_app() -> FastAPI:
         return {"ok": True}
 
     app.include_router(api)
+    erreurs.installer(app)  # UI-07
 
     if FRONTEND_DIST.is_dir():
         app.mount("/assets", StaticFiles(directory=FRONTEND_DIST / "assets"), name="assets")
