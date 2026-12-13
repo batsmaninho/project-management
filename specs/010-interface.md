@@ -5,7 +5,7 @@ Statut : **Implémentée** (v0) — validée le 11/12/2026, le propriétaire a d
 Section « Identité visuelle » : **Implémentée** le 13/12/2026.
 
 Ergonomie familière des outils de suivi en tableaux (groupes, colonnes typées), en plus léger.
-Identité visuelle propre à l'outil, sans reprendre celle d'un produit existant. Nom provisoire : « Project ».
+Identité visuelle propre à l'outil, sans reprendre celle d'un produit existant. Nom de l'outil : « project-management » (13/12/2026).
 
 ## Structure générale
 
