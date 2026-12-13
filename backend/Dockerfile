@@ -32,5 +32,8 @@ RUN useradd --create-home appuser
 USER appuser
 
 EXPOSE 8000
+# Contrôle de santé : l'API répond-elle sur /api/health ?
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
+    CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=4)"]
 # Applique les migrations puis démarre l'API
 CMD ["sh", "-c", "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"]

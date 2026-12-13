@@ -3,14 +3,27 @@ services:
     image: postgres:16
     environment:
       POSTGRES_USER: app
-      POSTGRES_PASSWORD: app
+      # Lu dans .env (POSTGRES_PASSWORD), « app » par défaut en développement.
+      # Doit correspondre au mot de passe de DATABASE_URL.
+      # Mot de passe de développement : la production en aura un fort
+      # (docs/avant-mise-en-production.md).
+      # kics-scan ignore-line
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-app}
       POSTGRES_DB: app
+    # Volume réservé à ce seul conteneur (avertissement kics non pertinent).
     volumes:
+      # kics-scan ignore-line
       - pgdata:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U app"]
       interval: 5s
       retries: 10
+    # Durcissement : PostgreSQL tourne directement sous son utilisateur
+    # « postgres » (jamais root), sans aucune capacité système ni gain de droits.
+    user: postgres
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
 
   app:
     image: project-app
@@ -18,11 +31,19 @@ services:
       context: .
       dockerfile: backend/Dockerfile
     env_file: .env
+    # Accessible seulement depuis ce PC (http://localhost:8000), pas depuis le réseau.
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     depends_on:
       db:
         condition: service_healthy
+    # Contrôle de santé : la commande est dans backend/Dockerfile (HEALTHCHECK).
+    healthcheck:
+      interval: 30s
+      start_period: 30s
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
 
   # ─── Tests back-end : docker compose run --rm tests ───
   # Profil « tests » : ces services ne démarrent pas avec « docker compose up ».
@@ -32,15 +53,23 @@ services:
     profiles: ["tests"]
     environment:
       POSTGRES_USER: app
-      POSTGRES_PASSWORD: app
       POSTGRES_DB: app_test
+      # Base jetable, jamais exposée hors de Docker : pas de mot de passe.
+      POSTGRES_HOST_AUTH_METHOD: trust
+    # Dossier en mémoire, appartenant à l'utilisateur postgres (uid 999).
     tmpfs:
-      - /var/lib/postgresql/data
+      - /var/lib/postgresql/data:uid=999,gid=999,mode=700
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U app -d app_test"]
       interval: 2s
       retries: 20
+    user: postgres
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
 
+  # Pas de contrôle de santé : ce conteneur lance les tests puis s'arrête.
+  # kics-scan ignore-line
   tests:
     image: project-tests
     profiles: ["tests"]
@@ -48,12 +77,15 @@ services:
       context: ./backend
       dockerfile: Dockerfile.tests
     environment:
-      DATABASE_URL: postgresql+psycopg://app:app@db-test:5432/app_test
+      DATABASE_URL: postgresql+psycopg://app@db-test:5432/app_test
     volumes:
       - ./backend:/app/backend
     depends_on:
       db-test:
         condition: service_healthy
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
 
 volumes:
   pgdata:
