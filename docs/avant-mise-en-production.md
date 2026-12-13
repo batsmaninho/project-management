@@ -20,7 +20,7 @@ Chaque point demande une spec validée avant d'être codé (méthode SDD). Une p
 
 1. **Configuration de production**, séparée de celle de test :
    - fichier `.env.production.example` avec `APP_ENV=production`, `SEED_DEMO=false` et une clé `SECRET_KEY` longue, générée avec `openssl rand -hex 32` ;
-   - `docker-compose` de production : mot de passe PostgreSQL fort (aujourd'hui `app` / `app`), `restart: unless-stopped`, contrôle de santé de l'application, rotation des journaux ;
+   - `docker-compose` de production : mot de passe PostgreSQL fort (aujourd'hui `app` / `app`), `restart: unless-stopped`, rotation des journaux (le contrôle de santé de l'application est déjà dans l'image : `HEALTHCHECK` sur `/api/health`) ;
    - `/api/health` doit aussi vérifier que la base répond.
 2. **HTTPS** : un reverse proxy (nginx, Traefik ou IIS ARR) avec un certificat fourni par la DSI. Sans HTTPS, la connexion est impossible en production, car le cookie de session est `Secure`. Il faut aussi :
    - déclarer l'adresse du proxy dans `FORWARDED_ALLOW_IPS` (AUTH-25) ;

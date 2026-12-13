@@ -14,5 +14,9 @@ RUN --mount=type=secret,id=extra_ca,required=false \
     if [ -f /run/secrets/extra_ca ]; then export PIP_CERT=/run/secrets/extra_ca; fi \
     && pip install --no-cache-dir --disable-pip-version-check --root-user-action=ignore -r requirements-dev.txt
 
+# Les tests tournent sans les droits root
+RUN useradd --create-home testeur
+USER testeur
+
 # -p no:cacheprovider : ne rien écrire dans le dossier backend/ du poste
 CMD ["python", "-m", "pytest", "-p", "no:cacheprovider"]

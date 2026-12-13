@@ -73,6 +73,6 @@ docker compose up --build -d
 ## En cas de problème
 
 - **« Cannot connect to the Docker daemon »** ou erreur `pipe/docker_engine` : Docker Desktop n'est pas démarré. Le lancer et attendre « Engine running ».
-- **« port is already allocated »** sur le port 8000 : un autre programme l'utilise. Le fermer, ou remplacer `"8000:8000"` par `"8080:8000"` dans `docker-compose.yml` et ouvrir http://localhost:8080.
+- **« port is already allocated »** sur le port 8000 : un autre programme l'utilise. Le fermer, ou remplacer `"127.0.0.1:8000:8000"` par `"127.0.0.1:8080:8000"` dans `docker-compose.yml` et ouvrir http://localhost:8080.
 - **Impossible de se connecter** : vérifier l'adresse et le mot de passe dans `.env`. Ils ne servent qu'à créer l'administrateur **au premier démarrage** : pour les changer ensuite, repartir d'une base vide (voir plus haut).
 - **Voir ce qui se passe** : `docker compose logs -f app` (Ctrl+C pour quitter).
