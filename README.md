@@ -47,6 +47,9 @@ docker run --rm -v "$(pwd):/tmp/lint" ghcr.io/oxsecurity/megalinter-cupcake:v9.0
 
 Les rapports sont écrits dans `megalinter-reports/` (ignoré par git). Sous PowerShell, remplacer `$(pwd)` par `${PWD}`.
 
+Sur GitHub, chaque pull request n'analyse que les fichiers qu'elle modifie. Pour analyser tout le dépôt :
+onglet **Actions**, workflow **MegaLinter**, bouton **Run workflow**.
+
 ## Tests
 
 - **Back-end** (API, calculs, droits) : `docker compose run --rm tests`.

@@ -1,4 +1,5 @@
-# Analyse MegaLinter à chaque pull request vers main et à chaque fusion.
+# Analyse MegaLinter à chaque pull request vers main et à chaque fusion : fichiers modifiés seulement.
+# Analyse complète du dépôt : lancement manuel (onglet Actions, « Run workflow »).
 # Configuration : .mega-linter.yml ; documentation : https://megalinter.io
 name: MegaLinter
 
@@ -37,6 +38,10 @@ jobs:
         uses: oxsecurity/megalinter/flavors/cupcake@ff177bfabd9088ff3ccaa7bc68f8ca3fd075ba5c # v9.0.0, même version que la commande du README
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Pull request : seulement les fichiers modifiés par rapport à main.
+          # Fusion sur main : seulement les fichiers du commit poussé.
+          # Lancement manuel (workflow_dispatch) : tout le dépôt.
+          VALIDATE_ALL_CODEBASE: ${{ github.event_name == 'workflow_dispatch' }}
 
       - name: Conserver les rapports
         if: always()

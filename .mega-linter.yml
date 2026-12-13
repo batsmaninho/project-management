@@ -1,6 +1,8 @@
 # Configuration MegaLinter : https://megalinter.io/latest/config-file/
 # Lancement local : voir la section « Qualité du code » du README.
 APPLY_FIXES: none
+# Tout le dépôt en local ; sur GitHub, le workflow ne garde que les fichiers modifiés
+# (voir .github/workflows/mega-linter.yml).
 VALIDATE_ALL_CODEBASE: true
 SHOW_ELAPSED_TIME: true
 PRINT_ALPACA: false
