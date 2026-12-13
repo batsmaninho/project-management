@@ -52,7 +52,7 @@ def seed_demo(db: Session, today: date | None = None) -> None:
 
     `today` : jour du peuplement, d'où partent les dates relatives (DEMO-60).
     """
-    from app.demo import completer_dsi, peupler_achats
+    from app.demo import completer_dsi, modeles_administrateur, peupler_achats
 
     from app.api.routes.workspaces import create_board_with_defaults
 
@@ -171,6 +171,7 @@ def seed_demo(db: Session, today: date | None = None) -> None:
         ))
     # Spec 016 : tâches des deux autres projets DSI, puis le portefeuille Achats
     completer_dsi(db, admin, people[1], people[2], people[3], *others)
+    modeles_administrateur(db, admin, people[1], others[0])  # DEMO-51, DEMO-52
     peupler_achats(db, admin, today or date.today())
     db.commit()
     log.info("Données de démonstration créées")

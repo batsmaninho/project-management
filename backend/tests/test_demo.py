@@ -395,3 +395,64 @@ def test_dates_relatives_au_jour_du_peuplement(db, make_user):
     assert any(p["end"] < jour for p in periodes)
     assert any(p["start"] <= jour <= p["end"] for p in periodes)
     assert any(p["start"] > jour for p in periodes)
+
+
+# ─── Modèles de l'administrateur (complément) ───────────────────────────────
+
+
+def test_modele_de_groupe_de_l_administrateur(db, demo, login):
+    # DEMO-51 : « Revue juridique d'un contrat » est dans « Mes modèles » de l'administrateur et
+    # dans la liste « + Groupe → Depuis un modèle… » ; l'appliquer à l'ERP ajoute le groupe
+    c = login("admin@exemple.fr")
+    mes = c.get("/api/templates/mine").json()
+    assert [(t["kind"], t["name"]) for t in mes["templates"]] == [
+        ("project", "Déploiement de postes de travail"), ("group", "Revue juridique d'un contrat")]
+    groupes = c.get("/api/templates", params={"kind": "group"}).json()
+    modele = next(t for t in groupes["mine"] if t["name"] == "Revue juridique d'un contrat")
+    erp = _board(db, "Déploiement nouvel ERP")
+    r = c.post(f"/api/boards/{erp.id}/groups/from-template", json={"template_id": modele["id"]})
+    assert r.status_code == 201, r.text
+    db.expire_all()
+    erp = _board(db, "Déploiement nouvel ERP")
+    groupe = next(g for g in erp.groups if g.title == "Revue juridique d'un contrat")
+    taches = [i for i in erp.items if i.group_id == groupe.id and i.parent_id is None]
+    sous = [i for i in erp.items if i.group_id == groupe.id and i.parent_id is not None]
+    assert [t.name for t in taches] == ["Relecture des clauses", "Avis du juriste", "Validation juridique"]
+    assert [t.is_milestone for t in taches] == [False, False, True]
+    assert len(sous) == 3
+    dep = _col(erp, "dependency")
+    assert taches[1].values[dep] == [taches[0].id] and taches[2].values[dep] == [taches[1].id]
+
+
+def test_modele_de_projet_de_l_administrateur(db, demo, login):
+    # DEMO-52 : photographie du parc PC, proposée au Portefeuille DSI et approuvée d'office ;
+    # visible dans « Mes propositions » et dans la section « Modèles » du Portefeuille DSI
+    c = login("admin@exemple.fr")
+    dsi = _pf(db, "Portefeuille DSI")
+    propositions = c.get("/api/templates/mine").json()["proposals"]
+    assert [(t["name"], t["portfolio_name"], t["status"]) for t in propositions] == [
+        ("Déploiement de postes de travail", "Portefeuille DSI", "approved")]
+    du_portefeuille = c.get(f"/api/portfolios/{dsi.id}/templates").json()
+    assert [(t["name"], t["status"]) for t in du_portefeuille] == [("Déploiement de postes de travail", "approved")]
+    modele = db.scalar(select(Template).where(Template.portfolio_id == dsi.id))
+    assert [g["title"] for g in modele.content["groups"]] == [
+        "Inventaire", "Déploiement par site", "Reprise des anciens postes"]
+    assert sum(len(g["items"]) for g in modele.content["groups"]) == 9
+
+
+def test_proposition_en_attente(db, demo, login):
+    # DEMO-53 : le gestionnaire voit « Questionnaire fournisseur » en attente sur le Portefeuille
+    # Achats, mais il n'est pas proposé à la création tant qu'il n'est pas approuvé
+    c = login("admin@exemple.fr")
+    achats = _pf(db, "Portefeuille Achats")
+    du_portefeuille = c.get(f"/api/portfolios/{achats.id}/templates").json()
+    attente = [t for t in du_portefeuille if t["status"] == "pending"]
+    assert [(t["kind"], t["name"], t["author"]["name"]) for t in attente] == [
+        ("group", "Questionnaire fournisseur", "Inès Moreau")]
+    catalogue = c.get("/api/templates", params={"kind": "group"}).json()
+    noms = [t["name"] for p in catalogue["portfolios"] for t in p["templates"]]
+    assert "Questionnaire fournisseur" not in noms
+    # Le modèle personnel d'Inès Moreau existe à côté de la proposition (MOD-20)
+    ines = _user(db, "Inès Moreau")
+    perso = db.scalars(select(Template).where(Template.author_id == ines.id, Template.portfolio_id.is_(None))).all()
+    assert [t.name for t in perso] == ["Questionnaire fournisseur"]

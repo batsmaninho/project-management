@@ -1,7 +1,7 @@
 # 016 — Données de démonstration : deux portefeuilles complets
 
 Statut : **Implémentée** — demande du propriétaire du 13/12/2026, validée le 13/12/2026.
-Complément « modèles de l'administrateur » (DEMO-51 à DEMO-53) : **Validée** — demande du propriétaire du 13/12/2026, validé le 13/12/2026.
+Complément « modèles de l'administrateur » (DEMO-51 à DEMO-53) : **Implémentée** — demande du propriétaire du 13/12/2026, validé le 13/12/2026.
 
 S'appuie sur les specs 002 (espaces et droits), 003 (tableaux), 004 (portefeuilles),
 011 (sous-éléments), 012 (charge), 013 (dates et dépendances) et 015 (modèles).
