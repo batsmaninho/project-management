@@ -108,3 +108,87 @@ def test_rate_limit_ip_from_declared_proxy_only(make_user, monkeypatch):
                     headers={"X-Forwarded-For": f"172.16.0.{i}"})
     assert direct.post("/api/auth/login", json={"email": "user@ex.fr", "password": PASSWORD},
                        headers={"X-Forwarded-For": "172.16.0.99"}).status_code == 429
+
+
+def test_auth_config_mode():
+    """Spec : AUTH-03"""
+    r = TestClient(app).get("/api/auth/config")
+    assert r.status_code == 200 and r.json() == {"mode": "local"}
+
+
+def test_initial_admin_created_once(db, monkeypatch):
+    """Spec : AUTH-11"""
+    from sqlalchemy import func, select
+
+    from app.bootstrap import ensure_initial_admin
+    from app.core.models import User
+    from app.core.settings import get_settings
+
+    monkeypatch.setenv("INITIAL_ADMIN_EMAIL", "Chef@Ex.fr")
+    monkeypatch.setenv("INITIAL_ADMIN_PASSWORD", PASSWORD)
+    get_settings.cache_clear()
+    try:
+        ensure_initial_admin(db)
+        ensure_initial_admin(db)  # au redémarrage : pas de doublon
+    finally:
+        monkeypatch.undo()
+        get_settings.cache_clear()
+    admins = db.scalars(select(User).where(func.lower(User.email) == "chef@ex.fr")).all()
+    assert len(admins) == 1 and admins[0].is_superadmin
+    r = TestClient(app).post("/api/auth/login", json={"email": "chef@ex.fr", "password": PASSWORD})
+    assert r.status_code == 200
+
+
+def test_admin_manages_accounts(make_user, login):
+    """Spec : AUTH-14"""
+    make_user("admin@ex.fr", superadmin=True)
+    target = make_user("agent@ex.fr", "Agent")
+    admin = login("admin@ex.fr")
+    url = f"/api/admin/users/{target.id}"
+    assert admin.patch(url, json={"name": "Agent Dupont"}).json()["name"] == "Agent Dupont"
+    # désactiver : la connexion est refusée ; réactiver : elle revient
+    assert admin.patch(url, json={"is_active": False}).json()["is_active"] is False
+    creds = {"email": "agent@ex.fr", "password": PASSWORD}
+    assert TestClient(app).post("/api/auth/login", json=creds).status_code == 401
+    assert admin.patch(url, json={"is_active": True}).json()["is_active"] is True
+    assert TestClient(app).post("/api/auth/login", json=creds).status_code == 200
+    # nouveau mot de passe : l'ancien ne fonctionne plus
+    assert admin.patch(url, json={"password": "nouveau-mot-de-passe"}).status_code == 200
+    assert TestClient(app).post("/api/auth/login", json=creds).status_code == 401
+    new_creds = {"email": "agent@ex.fr", "password": "nouveau-mot-de-passe"}
+    assert TestClient(app).post("/api/auth/login", json=new_creds).status_code == 200
+    # droits d'administration
+    assert admin.patch(url, json={"is_superadmin": True}).json()["is_superadmin"] is True
+    assert login_as(new_creds).get("/api/admin/users").status_code == 200
+    assert admin.patch(url, json={"is_superadmin": False}).json()["is_superadmin"] is False
+    assert login_as(new_creds).get("/api/admin/users").status_code == 403
+
+
+def login_as(creds: dict) -> TestClient:
+    client = TestClient(app)
+    assert client.post("/api/auth/login", json=creds).status_code == 200
+    return client
+
+
+def test_session_duration(make_user):
+    """Spec : AUTH-21"""
+    from app.core.settings import Settings, get_settings
+
+    assert Settings.model_fields["SESSION_HOURS"].default == 10
+    make_user("alice@ex.fr")
+    r = TestClient(app).post("/api/auth/login", json={"email": "alice@ex.fr", "password": PASSWORD})
+    assert f"Max-Age={get_settings().SESSION_HOURS * 3600}" in r.headers["set-cookie"]
+
+
+def test_production_requires_secret_key():
+    """Spec : AUTH-22"""
+    import pytest
+    from pydantic import ValidationError
+
+    from app.core.settings import Settings
+
+    for unsafe in ("", "change-me", "dev-secret"):
+        with pytest.raises(ValidationError, match="SECRET_KEY"):
+            Settings(_env_file=None, APP_ENV="production", SECRET_KEY=unsafe)
+    ok = Settings(_env_file=None, APP_ENV="production", SECRET_KEY="une-vraie-cle-de-production-longue")
+    assert ok.COOKIE_SECURE is True

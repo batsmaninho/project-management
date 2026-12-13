@@ -52,3 +52,32 @@ def test_owner_deletes_workspace_with_projects(make_user, login):
     pf = c.get(f"/api/portfolios/{pid}")
     assert pf.status_code == 200
     assert pf.json()["projects"] == []
+
+
+def test_any_user_creates_workspace_and_owns_it(make_user, login):
+    """Spec : ESP-01"""
+    user = make_user("simple@ex.fr", "Simple")
+    c = login("simple@ex.fr")
+    r = c.post("/api/workspaces", json={"name": "Mon espace"})
+    assert r.status_code == 201, r.text
+    ws = r.json()
+    assert ws["role"] == "owner"
+    members = c.get(f"/api/workspaces/{ws['id']}/members").json()
+    assert [(m["user"]["id"], m["role"]) for m in members] == [(user.id, "owner")]
+
+
+def test_directory_lists_active_accounts(make_user, login, db):
+    """Spec : ESP-06"""
+    make_user("anne@ex.fr", "Anne")
+    gone = make_user("bruno@ex.fr", "Bruno")
+    gone.is_active = False
+    db.commit()
+    c = login("anne@ex.fr")
+    names = [u["name"] for u in c.get("/api/users/search").json()]
+    assert "Anne" in names and "Bruno" not in names
+    assert [u["email"] for u in c.get("/api/users/search", params={"q": "ann"}).json()] == ["anne@ex.fr"]
+    from fastapi.testclient import TestClient
+
+    from app.main import app
+
+    assert TestClient(app).get("/api/users/search").status_code == 401
