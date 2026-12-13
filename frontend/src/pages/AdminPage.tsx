@@ -15,12 +15,14 @@ export default function AdminPage() {
   const [dialog, setDialog] = useState<React.ReactNode>(null);
   const close = () => setDialog(null);
 
-  async function run(fn: () => Promise<unknown>, msg?: string) {
+  /** Renvoie false si le serveur a refusé : la fenêtre reste alors ouverte avec la saisie. */
+  async function run(fn: () => Promise<unknown>, msg?: string): Promise<boolean> {
     try {
       await fn();
       await qc.invalidateQueries();
       if (msg) toast(msg);
-    } catch (e) { onError(e); }
+      return true;
+    } catch (e) { onError(e); return false; }
   }
 
   return (
@@ -91,12 +93,12 @@ export default function AdminPage() {
   );
 }
 
-function NewUserDialog({ onClose, onSave }: { onClose: () => void; onSave: (b: object) => Promise<void> }) {
+function NewUserDialog({ onClose, onSave }: { onClose: () => void; onSave: (b: object) => Promise<boolean> }) {
   const [f, setF] = useState({ name: "", email: "", password: "", is_superadmin: false });
   return (
     <Modal title="Nouveau compte" onClose={onClose}
       footer={<><button onClick={onClose}>Annuler</button>
-        <button className="primary" disabled={!f.name || !f.email || f.password.length < 10} onClick={async () => { await onSave(f); onClose(); }}>Créer</button></>}>
+        <button className="primary" disabled={!f.name || !f.email || f.password.length < 10} onClick={async () => { if (await onSave(f)) onClose(); }}>Créer</button></>}>
       <div className="field"><label>Nom</label><input autoFocus value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></div>
       <div className="field"><label>E-mail</label><input type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></div>
       <div className="field"><label>Mot de passe provisoire (10 caractères minimum)</label><input value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} /></div>
@@ -107,13 +109,13 @@ function NewUserDialog({ onClose, onSave }: { onClose: () => void; onSave: (b: o
   );
 }
 
-function NewPortfolioDialog({ onClose, onSave }: { onClose: () => void; onSave: (b: object) => Promise<void> }) {
+function NewPortfolioDialog({ onClose, onSave }: { onClose: () => void; onSave: (b: object) => Promise<boolean> }) {
   const [f, setF] = useState({ name: "", service: "", description: "" });
   const [manager, setManager] = useState<UserBrief | null>(null);
   return (
     <Modal title="Nouveau portefeuille" onClose={onClose}
       footer={<><button onClick={onClose}>Annuler</button>
-        <button className="primary" disabled={!f.name || !manager} onClick={async () => { await onSave({ ...f, manager_id: manager!.id }); onClose(); }}>Créer</button></>}>
+        <button className="primary" disabled={!f.name || !manager} onClick={async () => { if (await onSave({ ...f, manager_id: manager!.id })) onClose(); }}>Créer</button></>}>
       <div className="field"><label>Nom</label><input autoFocus value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="Ex. : Portefeuille DSI" /></div>
       <div className="field"><label>Service</label><input value={f.service} onChange={(e) => setF({ ...f, service: e.target.value })} /></div>
       <div className="field"><label>Description</label><textarea rows={2} value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} /></div>
