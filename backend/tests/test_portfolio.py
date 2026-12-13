@@ -175,3 +175,18 @@ def test_detach_clears_overrides_and_assessment_needs_approval(make_user, login)
     assert proj["portfolio_id"] is None and proj["weather"]["time"]["override"] is None
     actions = [e["action"] for e in c.get(f"/api/workspaces/{ws['id']}/audit").json()]
     assert "portfolio_detached" in actions
+
+
+def test_project_outside_portfolio_attached_later(make_user, login):
+    """Spec : PORT-47"""
+    c, ws, board, users = setup_board(make_user, login)
+    pid = board["_portfolio_id"]
+    local = c.post(f"/api/workspaces/{ws['id']}/boards", json={"name": "Projet local"}).json()
+    full = c.get(f"/api/boards/{local['id']}").json()
+    assert full["portfolio_id"] is None and full["manager_id"] == users["owner"].id
+    # plus tard, son chef de projet le rattache (gestionnaire du portefeuille : approuvé directement)
+    r = c.post(f"/api/boards/{local['id']}/portfolio", json={"portfolio_id": pid})
+    assert r.status_code == 200, r.text
+    assert (r.json()["portfolio_id"], r.json()["portfolio_status"]) == (pid, "approved")
+    names = [p["name"] for p in c.get(f"/api/portfolios/{pid}").json()["projects"]]
+    assert "Projet local" in names

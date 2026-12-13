@@ -197,3 +197,62 @@ def test_export_with_sub_items(make_user, login):
     rows = list(wb.active.iter_rows(values_only=True))
     assert rows[1][1] == "Tâche" and rows[1][4] == "01/01/2027 → 02/01/2027"
     assert rows[2][1] == "↳ Sous"
+
+
+def test_sub_items_share_columns_and_rules(make_user, login):
+    """Spec : SUB-03"""
+    c, ws, board, users = setup_board(make_user, login)
+    status_col = next(col for col in board["columns"] if col["type"] == "status")
+    st = str(status_col["id"])
+    date_col = c.post(f"/api/boards/{board['id']}/columns", json={"title": "Livraison", "type": "date"}).json()
+    dt = str(date_col["id"])
+    task = _add(c, board, "Tâche")
+    sub = _add(c, board, "Sous-élément", {st: "stuck", dt: "2027-03-01"}, parent_id=task["id"])
+    # mêmes règles de valeurs que les tâches (TAB-31, TAB-32)
+    assert c.patch(f"/api/items/{sub['id']}", json={"values": {st: "inconnu"}}).status_code == 422
+    assert c.patch(f"/api/items/{sub['id']}", json={"values": {dt: "01/03/2027"}}).status_code == 422
+    # supprimer une étiquette (TAB-13) ou une colonne (TAB-14) s'applique aussi aux sous-éléments
+    labels = [lab for lab in status_col["settings"]["labels"] if lab["id"] != "stuck"]
+    assert c.patch(f"/api/columns/{status_col['id']}", json={"labels": labels}).status_code == 200
+    assert c.delete(f"/api/columns/{date_col['id']}").status_code == 204
+    items = {i["id"]: i for i in c.get(f"/api/boards/{board['id']}").json()["items"]}
+    assert items[sub["id"]]["values"] == {}
+
+
+def test_overspent_load_does_not_change_weather(make_user, login):
+    """Spec : CHG-22"""
+    c, ws, board, users = setup_board(make_user, login)
+    cols = _cols(board)
+    _add(c, board, "A", {cols["load_planned"]: 2, cols["load_spent"]: 5})
+    full = c.get(f"/api/boards/{board['id']}").json()
+    assert full["load_ratio"] == 2.5  # 250 % consommé
+    assert (full["health"], full["health_cost"], full["health_time"]) == ("green", "green", "green")
+    project = c.get(f"/api/portfolios/{board['_portfolio_id']}").json()["projects"][0]
+    assert project["load_ratio"] == 2.5 and project["health"] == "green"
+
+
+def test_impact_window_content_and_project_end_kept(make_user, login):
+    """Spec : DEP-28, DEP-51, DEP-52"""
+    c, ws, board, users = setup_board(make_user, login)
+    cols = _cols(board)
+    tl, dep = cols["timeline"], cols["dependency"]
+    c.patch(f"/api/boards/{board['id']}", json={"end_date": "2027-01-26"})
+    y = _add(c, board, "Y", {tl: _tl("2027-01-01", "2027-01-10")})
+    x = _add(c, board, "X", {tl: _tl("2027-01-11", "2027-01-20"), dep: [y["id"]]})
+    _add(c, board, "Jalon", {tl: _tl("2027-01-25", "2027-01-25"), dep: [x["id"]]}, is_milestone=True)
+    move = {"values": {tl: _tl("2027-01-01", "2027-01-17")}}
+    imp = c.patch(f"/api/items/{y['id']}", json=move).json()["detail"]["impact"]
+    # DEP-51 : la modification demandée, avant / après
+    assert imp["item_name"] == "Y"
+    assert (imp["old"], imp["new"]) == (_tl("2027-01-01", "2027-01-10"), _tl("2027-01-01", "2027-01-17"))
+    # DEP-52 : éléments décalés avec anciennes et nouvelles dates et décalage ; jalons en premier
+    assert [(s["name"], s["is_milestone"], s["old"], s["new"], s["delta_days"]) for s in imp["shifts"]] == [
+        ("Jalon", True, _tl("2027-01-25", "2027-01-25"), _tl("2027-01-28", "2027-01-28"), 3),
+        ("X", False, _tl("2027-01-11", "2027-01-20"), _tl("2027-01-18", "2027-01-27"), 7),
+    ]
+    ok = c.patch(f"/api/items/{y['id']}", json={**move, "apply_shifts": True, "planning_version": imp["planning_version"]})
+    assert ok.status_code == 200, ok.text
+    # DEP-28 : la fiche voit le dépassement ; la fin prévue du projet n'est pas modifiée
+    full = c.get(f"/api/boards/{board['id']}").json()
+    assert full["end_date"] == "2027-01-26"
+    assert full["planning_end"] == "2027-01-28" > full["end_date"]
