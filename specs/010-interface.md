@@ -3,6 +3,7 @@
 Statut : **Implémentée** (v0) — validée le 11/12/2026, le propriétaire a délégué la proposition
 (« en exploratoire »). Elle sera affinée à l'usage.
 Section « Identité visuelle » : **Implémentée** le 13/12/2026.
+Complément « messages d'erreur en français » (UI-07) : **Implémentée** le 13/12/2026 (état des lieux du 13/12/2026).
 
 Ergonomie familière des outils de suivi en tableaux (groupes, colonnes typées), en plus léger.
 Identité visuelle propre à l'outil, sans reprendre celle d'un produit existant. Nom de l'outil : « project-management » (13/12/2026).
@@ -15,6 +16,7 @@ Identité visuelle propre à l'outil, sans reprendre celle d'un produit existant
 - UI-04 : Après connexion : premier portefeuille de l'utilisateur, sinon premier projet, sinon une page d'accueil qui invite à créer un espace.
 - UI-05 : Sur téléphone, le menu ouvert se referme en touchant l'écran à côté, ou dès qu'une fenêtre s'ouvre depuis le menu. (Décision du 12/12/2026.)
 - UI-06 : Sur téléphone, toute fenêtre tient dans la largeur et la hauteur de l'écran ; son en-tête avec le bouton de fermeture « ✕ » reste toujours visible. Un contenu plus large que l'écran (tableau, chronologie) défile latéralement à l'intérieur de la fenêtre au lieu d'être coupé. (Décision du 12/12/2026.)
+- UI-07 : Tout message d'erreur affiché est en français, y compris quand le serveur refuse une saisie invalide. Le message nomme le champ et la règle non respectée, par exemple « Mot de passe : 10 caractères minimum », « Nom : 255 caractères maximum », « E-mail : adresse invalide », « Criticité : valeur entre 1 et 5 ». Si plusieurs champs sont refusés, les messages sont séparés par des virgules. Un champ sans nom français connu donne « Saisie invalide ». (13/12/2026.)
 
 ## Connexion
 

@@ -64,6 +64,15 @@ jobs:
       - name: Lancer les tests (PostgreSQL de test en mémoire)
         run: docker compose run --rm --build tests
 
+      # Les tests créent les tables directement : ce contrôle vérifie que les migrations
+      # Alembic, appliquées sur une base vierge, donnent exactement le modèle de données.
+      - name: Vérifier que les migrations correspondent au modèle
+        run: |
+          docker compose exec -T db-test psql -U app -d postgres -c "CREATE DATABASE verif_migrations"
+          docker compose run --rm --no-deps -w /app/backend \
+            -e DATABASE_URL=postgresql+psycopg://app@db-test:5432/verif_migrations \
+            tests sh -c "alembic upgrade head && alembic check"
+
       - name: Arrêter la base de test
         if: always()
         run: docker compose rm -sf db-test

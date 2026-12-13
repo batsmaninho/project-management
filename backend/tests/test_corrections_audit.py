@@ -55,7 +55,7 @@ def test_mot_de_passe_trop_long_refuse_a_la_creation(make_user, login):
     for i, pwd in enumerate((LONG_ASCII, LONG_ACCENTS)):
         r = admin.post("/api/admin/users", json={"email": f"u{i}@ex.fr", "name": "U", "password": pwd})
         assert r.status_code == 422, r.text
-        assert r.json()["detail"][0]["msg"] == PASSWORD_TOO_LONG
+        assert r.json()["detail"] == PASSWORD_TOO_LONG
     r = admin.post("/api/admin/users", json={"email": "ok@ex.fr", "name": "Ok", "password": MAX_OK})
     assert r.status_code == 201, r.text
     assert TestClient(app).post("/api/auth/login", json={"email": "ok@ex.fr", "password": MAX_OK}).status_code == 200
