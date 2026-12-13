@@ -72,6 +72,15 @@ test("UI-72 : page Administration : comptes et portefeuilles", async ({ page }) 
   let fenetre = page.getByRole("dialog");
   await expect(fenetre.getByText("Mot de passe provisoire (10 caractères minimum)")).toBeVisible();
   await expect(fenetre.getByRole("button", { name: "Créer" })).toBeDisabled();
+  // Création refusée (e-mail déjà utilisé) : le message s'affiche, la fenêtre reste ouverte avec la saisie
+  const champs = fenetre.locator("input");
+  await champs.nth(0).fill("Homonyme");
+  await champs.nth(1).fill(NOUVEAU.email);
+  await champs.nth(2).fill("provisoire-123");
+  await fenetre.getByRole("button", { name: "Créer" }).click();
+  await expect(page.locator(".toast")).toHaveText("Cet e-mail existe déjà");
+  await expect(fenetre).toBeVisible();
+  await expect(champs.nth(0)).toHaveValue("Homonyme");
   await fenetre.getByRole("button", { name: "Annuler" }).click();
   // Portefeuilles : création avec un premier gestionnaire, suppression
   await expect(page.getByRole("heading", { level: 2, name: "Portefeuilles" })).toBeVisible();
