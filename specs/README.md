@@ -45,4 +45,4 @@ reportée dans la spec, puis codée.
 | [013-dates-et-dependances.md](013-dates-et-dependances.md) | Début / fin, jalons, dépendances | Implémentée |
 | [014-reordonnancement.md](014-reordonnancement.md) | Réordonner colonnes et groupes (glisser-déposer) | Implémentée |
 | [015-duplication-et-modeles.md](015-duplication-et-modeles.md) | Duplication et modèles de groupes et de projets | Implémentée |
-| [016-donnees-de-demonstration.md](016-donnees-de-demonstration.md) | Données de démonstration : deux portefeuilles complets | Implémentée ; modèles de l'administrateur en Brouillon |
+| [016-donnees-de-demonstration.md](016-donnees-de-demonstration.md) | Données de démonstration : deux portefeuilles complets | Implémentée ; modèles de l'administrateur en Validée |

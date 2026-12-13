@@ -1,7 +1,7 @@
 # 016 — Données de démonstration : deux portefeuilles complets
 
 Statut : **Implémentée** — demande du propriétaire du 13/12/2026, validée le 13/12/2026.
-Complément « modèles de l'administrateur » (DEMO-51 à DEMO-53) : **Brouillon** — demande du propriétaire du 13/12/2026.
+Complément « modèles de l'administrateur » (DEMO-51 à DEMO-53) : **Validée** — demande du propriétaire du 13/12/2026, validé le 13/12/2026.
 
 S'appuie sur les specs 002 (espaces et droits), 003 (tableaux), 004 (portefeuilles),
 011 (sous-éléments), 012 (charge), 013 (dates et dépendances) et 015 (modèles).
@@ -72,7 +72,7 @@ leur phase, leur météo, leurs dates, leur budget, leur criticité et leur stat
 
 - DEMO-50 : Un **modèle de projet** « Appel d'offres type » (groupes : Expression du besoin, Consultation, Analyse des offres, Attribution), créé par Thomas Garnier et **proposé au Portefeuille Achats**, est disponible à la création d'un projet.
 
-### Modèles de l'administrateur (complément, Brouillon)
+### Modèles de l'administrateur (complément)
 
 Seul l'administrateur se connecte (DEMO-03) : sans ce complément, sa page « Mes modèles », qui ne montre que
 les modèles dont il est l'auteur (MOD-41), serait vide, comme la liste « + Groupe → Depuis un modèle… ».
@@ -104,7 +104,8 @@ les modèles dont il est l'auteur (MOD-41), serait vide, comme la liste « + Gro
 4. **Phase « Terminé »** : un sixième projet approuvé, « Audit des fournisseurs critiques », est ajouté au portefeuille Achats (DEMO-32).
 5. **Météo d'un projet à l'état d'idée** : les quatre axes sont verts, l'outil n'ayant pas d'axe vide (DEMO-32).
 6. **Tests d'interface ajustés (DEMO-71)** : l'administrateur voyant deux espaces et deux portefeuilles, cinq tests d'interface sont ajustés (UI-01, UI-03, UI-04, UI-06, UI-15). À la connexion, l'administrateur arrive sur le « Portefeuille Achats », premier par ordre alphabétique (UI-04).
+7. **Pas de proposition refusée dans « Mes propositions »** : l'administrateur est gestionnaire des deux portefeuilles, ses propositions sont approuvées d'office (MOD-21) ; la démonstration n'en montre donc pas de refusée (DEMO-52).
 
 ## Questions ouvertes
 
-1. **Proposition refusée.** « Mes propositions aux portefeuilles » peut montrer une proposition refusée avec son motif (MOD-25). Mais l'administrateur est gestionnaire des deux portefeuilles : ses propositions sont approuvées d'office (MOD-21), un refus ne peut donc pas lui arriver sans enfreindre DEMO-05. *Proposition : on n'en montre pas.*
+Aucune.
