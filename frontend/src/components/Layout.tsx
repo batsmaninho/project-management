@@ -30,11 +30,11 @@ export default function Layout({ user, children }: { user: User; children: React
     <div className="app">
       <div className="mobile-bar">
         <button onClick={() => setOpen(!open)} aria-label="Menu">☰</button>
-        <strong>Project</strong>
+        <strong>project-management</strong>
       </div>
       {open && <div className="sidebar-backdrop" onClick={() => setOpen(false)} aria-hidden="true" />}
       <nav className={`sidebar${open ? " open" : ""}`} onClick={(e) => (e.target as HTMLElement).tagName === "A" && setOpen(false)}>
-        <div className="brand">◆ Project</div>
+        <div className="brand">◆ project-management</div>
 
         <div className="section">Portefeuilles</div>
         {portfolios.data?.map((p) => (

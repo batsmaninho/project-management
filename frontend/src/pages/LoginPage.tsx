@@ -26,7 +26,7 @@ export default function LoginPage() {
   return (
     <div className="login">
       <form className="card" onSubmit={submit}>
-        <h1>Project</h1>
+        <h1>project-management</h1>
         <p className="muted">Gestion de projets et portefeuilles</p>
         <div className="spacer" />
         <div className="field">

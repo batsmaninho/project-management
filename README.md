@@ -1,4 +1,4 @@
-# Project
+# project-management
 
 Outil de gestion de projets pensé pour une ETI : **tableaux de suivi**, **Kanban**, **Gantt** avec dépendances
 et jalons, **fiche projet avec météo** (globale, coût, délai, ressources) et **portefeuilles de projets par service**,
@@ -97,3 +97,7 @@ Les deux séries de tests tournent aussi sur GitHub à chaque pull request.
 | Journal de la plateforme pour les administrateurs (spec 005) | ✅ |
 
 Avant une mise en production : voir [docs/avant-mise-en-production.md](docs/avant-mise-en-production.md).
+
+## Licence
+
+[MIT](LICENSE) : chacun peut utiliser, modifier et redistribuer ce code, à condition de conserver la mention de licence.

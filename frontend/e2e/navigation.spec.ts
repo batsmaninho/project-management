@@ -5,6 +5,9 @@ import { ADMIN, DEMO, LECTEUR, session } from "./comptes";
 test("UI-01 : la barre latérale montre portefeuilles, espaces et projets, administration et déconnexion", async ({ page }) => {
   await page.goto("/");
   const barre = page.locator("nav.sidebar");
+  // Nom de l'outil en tête de la barre, et dans le titre de l'onglet
+  await expect(barre.locator(".brand")).toHaveText("◆ project-management");
+  await expect(page).toHaveTitle("project-management");
   await expect(barre.getByText("Portefeuilles")).toBeVisible();
   await expect(barre.getByRole("link", { name: DEMO.portefeuille })).toBeVisible();
   await expect(barre.getByText("Espaces")).toBeVisible();
