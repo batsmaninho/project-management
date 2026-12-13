@@ -2,7 +2,7 @@
 
 Statut : **Implémentée** (v0) — validée le 11/12/2026, le propriétaire a délégué la proposition
 (« en exploratoire »). Elle sera affinée à l'usage.
-Section « Identité visuelle » : **Brouillon** (13/12/2026), voir en bas.
+Section « Identité visuelle » : **Validée** le 13/12/2026.
 
 Ergonomie familière des outils de suivi en tableaux (groupes, colonnes typées), en plus léger.
 Identité visuelle propre à l'outil, sans reprendre celle d'un produit existant. Nom provisoire : « Project ».
@@ -34,9 +34,9 @@ Identité visuelle propre à l'outil, sans reprendre celle d'un produit existant
 
 ### Vue Tableau
 
-- UI-30 : Groupes les uns sous les autres, avec leur couleur (bandeau à gauche), repliables, renommables ; « + Groupe » en bas.
+- UI-30 : Groupes les uns sous les autres, repliables, renommables ; « + Groupe » en bas. La couleur du groupe apparaît par une **pastille devant le titre** (titre en texte normal, non coloré) et par un **liseré fin (3 px) à gauche de chaque ligne** du groupe, pour montrer l'appartenance des éléments. (13/12/2026.)
 - UI-31 : Chaque ligne : nom de l'élément puis une cellule par colonne ; nombre d'éléments affiché à côté du titre du groupe.
-- UI-32 : Modification directe dans la cellule : texte, menu d'étiquettes colorées (statut, la cellule entière prend la couleur), choix d'un membre avec pastille d'initiales (personne), sélecteur de date (en rouge si dépassée et non terminé), nombre.
+- UI-32 : Modification directe dans la cellule : texte, menu d'étiquettes colorées (statut, affiché en **badge** : fond pâle, point et texte dans la couleur de l'étiquette, texte plus foncé pour rester lisible), choix d'un membre avec pastille d'initiales (personne), sélecteur de date (en rouge si dépassée et non terminé), nombre. (13/12/2026.)
 - UI-33 : Ligne « + Ajouter un élément » en bas de chaque groupe.
 - UI-34 : Bouton « + » en fin d'en-tête pour ajouter une colonne (titre et type).
 - UI-35 : Menu de colonne : renommer, modifier les étiquettes (statut : libellé, couleur, « terminé »), supprimer.
@@ -78,18 +78,9 @@ Identité visuelle propre à l'outil, sans reprendre celle d'un produit existant
 
 > UI-74 s'appelait par erreur UI-72 (doublon avec la page Administration), corrigé le 12/12/2026.
 
-## Identité visuelle — à venir (Brouillon, 13/12/2026)
+## Identité visuelle (13/12/2026)
 
-Objectif : une apparence propre à l'outil. La palette et l'affichage actuels reprennent ceux
-d'un produit du marché (couleurs au code près, cellules de statut pleines, titre de groupe coloré) ;
-ils sont remplacés. La logique vert / orange / rouge est conservée.
-
-Quand cette section sera validée, UI-30 et UI-32 seront modifiées ainsi :
-
-- **UI-30** devient : groupes les uns sous les autres, repliables, renommables ; « + Groupe » en bas. La couleur du groupe apparaît par une **pastille devant le titre** (titre en texte normal, non coloré) et par un **liseré fin (3 px) à gauche de chaque ligne** du groupe, pour montrer l'appartenance des éléments. (Demande du propriétaire du 13/12/2026.)
-- **UI-32** devient : identique, sauf le statut, affiché en **badge** : fond pâle, point et texte dans la couleur de l'étiquette (texte plus foncé pour rester lisible). La cellule n'est plus entièrement colorée.
-
-Nouvelles exigences :
+Apparence propre à l'outil, qui garde la logique vert / orange / rouge.
 
 - UI-80 : Toutes les couleurs de l'interface sont définies à **un seul endroit** (une palette) ; aucun code couleur ailleurs dans l'interface.
 - UI-81 : Palette des groupes et des étiquettes, 8 couleurs : pétrole `#1d6f8a` (couleur par défaut d'un nouveau groupe ou d'une nouvelle étiquette), indigo `#4f5bd5`, prune `#8e4a8c`, sauge `#3f8f5f`, ambre `#d97706`, brique `#c2410c`, ardoise `#64748b`, sable `#b08a4a`.
@@ -98,11 +89,6 @@ Nouvelles exigences :
 - UI-84 : La pastille d'initiales d'une personne a une couleur de la palette UI-81 **calculée à partir de son nom** : la même personne a la même couleur partout.
 - UI-85 : Couleur principale de l'interface (boutons, liens, sélection) : pétrole `#1d6f8a`. Texte : `#1f2937`, texte secondaire : `#6b7280`.
 - UI-86 : Une migration remplace, dans les données existantes (groupes, étiquettes, modèles), chaque couleur de l'ancienne palette par son équivalent : `#579bfc` → pétrole, `#a25ddc` → prune, `#00c875` et `#037f4c` → sauge, `#fdab3d` → ambre, `#e2445c` et `#ff7575` → brique, `#c4c4c4` → ardoise, `#66ccff` → indigo. Une couleur hors de l'ancienne palette n'est pas modifiée.
-
-Questions ouvertes :
-
-- Les codes couleur ci-dessus conviennent-ils ?
-- Le nom définitif de l'outil (remplace « Project ») : traité à part, avec le README.
 
 ## Plus tard (hors v0)
 
