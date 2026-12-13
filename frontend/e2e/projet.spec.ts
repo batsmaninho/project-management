@@ -32,13 +32,13 @@ test.describe("Kanban", () => {
     await expect(reprise.locator(".avatar")).toHaveText("LD");  // Léa Dubois
     const echeance = reprise.getByText("01/03/2027");
     await expect(echeance).toBeVisible();
-    await expect(echeance).toHaveCSS("color", "rgb(226, 68, 92)");
+    await expect(echeance).toHaveCSS("color", "rgb(194, 65, 12)");
     // Échéance dépassée mais tâche terminée : pas en rouge
     const recueil = carte(page, "Recueil des besoins métiers");
     await expect(recueil).toContainText("Cadrage");
-    await expect(recueil.getByText("15/01/2027")).not.toHaveCSS("color", "rgb(226, 68, 92)");
+    await expect(recueil.getByText("15/01/2027")).not.toHaveCSS("color", "rgb(194, 65, 12)");
     // Échéance à venir : pas en rouge
-    await expect(carte(page, "Plan de formation").getByText("15/04/2027")).not.toHaveCSS("color", "rgb(226, 68, 92)");
+    await expect(carte(page, "Plan de formation").getByText("15/04/2027")).not.toHaveCSS("color", "rgb(194, 65, 12)");
   });
 
   test("SUB-23 : les sous-éléments n'ont pas de carte ; la carte de la tâche montre le compteur", async ({ page }) => {
@@ -72,13 +72,13 @@ test.describe("Fiche projet", () => {
     await expect(fiche.locator("select").filter({ hasText: "Réalisation" }).first()).toHaveValue("execution");
   });
 
-  test("UI-51 : météo : avis du chef de projet modifiable et, s'il existe, avis et commentaire du portefeuille", async ({ page }) => {
+  test("UI-51 UI-83 : météo : avis du chef de projet modifiable et, s'il existe, avis et commentaire du portefeuille", async ({ page }) => {
     const meteo = page.locator(".weather-table tr");
     await expect(meteo.locator("td:first-child")).toHaveText(["Globale", "Coût", "Délai", "Ressources"]);
     // Avis du chef de projet : trois choix par axe (Délai : rouge dans les données de démonstration)
     const delai = meteo.filter({ hasText: "Délai" });
     await expect(delai.getByRole("button")).toHaveText(["Vert", "Orange", "Rouge"]);
-    await expect(delai.getByRole("button", { name: "Rouge" })).toHaveCSS("background-color", "rgb(226, 68, 92)");
+    await expect(delai.getByRole("button", { name: "Rouge" })).toHaveCSS("background-color", "rgb(194, 65, 12)");
     // Ressources : surchargée en rouge par le portefeuille, avec son commentaire
     await expect(meteo.filter({ hasText: "Ressources" })).toContainText("Portefeuille : Rouge");
     await expect(meteo.filter({ hasText: "Coût" })).not.toContainText("Portefeuille");
@@ -87,7 +87,7 @@ test.describe("Fiche projet", () => {
     await delai.getByRole("button", { name: "Vert" }).click();
     await expect(page.getByRole("button", { name: "Annuler" })).toBeEnabled();
     await page.getByRole("button", { name: "Annuler" }).click();
-    await expect(delai.getByRole("button", { name: "Rouge" })).toHaveCSS("background-color", "rgb(226, 68, 92)");
+    await expect(delai.getByRole("button", { name: "Rouge" })).toHaveCSS("background-color", "rgb(194, 65, 12)");
   });
 
   test("UI-52 : bloc Portefeuille : nom et état du rattachement", async ({ page }) => {

@@ -179,15 +179,15 @@ def test_columns_add_rename_reorder_resize_delete(make_user, login):
 
 
 def test_status_labels_default_and_editable(make_user, login):
-    """Spec : TAB-11, TAB-12"""
+    """Spec : TAB-11, TAB-12, UI-82"""
     c, ws, board, users = setup_board(make_user, login)
     status_col = next(col for col in board["columns"] if col["type"] == "status")
     labels = status_col["settings"]["labels"]
     assert [(lab["label"], lab["color"], bool(lab.get("done"))) for lab in labels] == [
-        ("À faire", "#c4c4c4", False),
-        ("En cours", "#fdab3d", False),
-        ("Bloqué", "#e2445c", False),
-        ("Terminé", "#00c875", True),
+        ("À faire", "#64748b", False),  # ardoise
+        ("En cours", "#d97706", False),  # ambre
+        ("Bloqué", "#c2410c", False),  # brique
+        ("Terminé", "#3f8f5f", True),  # sauge
     ]
     # TAB-12 : libellé, couleur et « compte comme terminé » modifiables
     edited = [dict(lab) for lab in labels]
@@ -209,11 +209,11 @@ def test_groups_lifecycle(make_user, login):
     c, ws, board, users = setup_board(make_user, login)
     m = login("member@ex.fr")
     first = board["groups"][0]
-    g = m.post(f"/api/boards/{board['id']}/groups", json={"title": "Recette", "color": "#00c875"})
+    g = m.post(f"/api/boards/{board['id']}/groups", json={"title": "Recette", "color": "#3f8f5f"})
     assert g.status_code == 201, g.text
     g = g.json()
-    r = m.patch(f"/api/groups/{g['id']}", json={"title": "Recette métier", "color": "#e2445c", "position": 0}).json()
-    assert (r["title"], r["color"], r["position"]) == ("Recette métier", "#e2445c", 0)
+    r = m.patch(f"/api/groups/{g['id']}", json={"title": "Recette métier", "color": "#c2410c", "position": 0}).json()
+    assert (r["title"], r["color"], r["position"]) == ("Recette métier", "#c2410c", 0)
     full = m.get(f"/api/boards/{board['id']}").json()
     assert [grp["id"] for grp in full["groups"]] == [g["id"], first["id"]]  # réordonné
     # TAB-21 : supprimer un groupe supprime ses éléments ; le dernier groupe reste

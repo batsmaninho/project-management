@@ -1,3 +1,4 @@
+import { COULEURS } from "../../palette";
 import { useRef, useState } from "react";
 import { addDays, formatDate, formatDays, type Board, type Item, type Timeline } from "../../api";
 import type { BoardActions } from "./actions";
@@ -156,10 +157,10 @@ export default function GanttView({ board, items, actions, readOnly }: {
             <svg className="gp-arrows" width={scale.days * scale.dayW} height={height}>
               <defs>
                 <marker id="gp-head" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">
-                  <path d="M0,0 L8,4 L0,8 z" fill="#8a8fa3" />
+                  <path d="M0,0 L8,4 L0,8 z" fill={COULEURS.fleche} />
                 </marker>
               </defs>
-              {arrows.map((a) => <path key={a.key} d={a.d} fill="none" stroke="#8a8fa3" strokeWidth={1.5} markerEnd="url(#gp-head)" />)}
+              {arrows.map((a) => <path key={a.key} d={a.d} fill="none" stroke={COULEURS.fleche} strokeWidth={1.5} markerEnd="url(#gp-head)" />)}
             </svg>
             {rows.map((r, idx) => {
               if (r.kind !== "item") return null;

@@ -1,3 +1,4 @@
+import { METEO } from "../../palette";
 import { daysBetween, formatDate, type Board, type Timeline } from "../../api";
 import { Modal } from "../../components/ui";
 import type { PendingImpact } from "./actions";
@@ -127,7 +128,7 @@ export default function ImpactDialog({ board, pending, onApply, onCancel }: {
               <div className="gp-canvas" style={{ height }}>
                 <Markers scale={scale} height={height} lines={[
                   ...(imp.project_end_date ? [{ iso: imp.project_end_date, color: "var(--danger)", label: "Fin prévue du projet" }] : []),
-                  ...(after && endDelta ? [{ iso: after, color: "#fdab3d", label: "Nouvelle fin du planning", dashed: true }] : []),
+                  ...(after && endDelta ? [{ iso: after, color: METEO.amber, label: "Nouvelle fin du planning", dashed: true }] : []),
                 ]} />
                 {rows.map((r, idx) => {
                   const changed = r.item.id === imp.item_id || shifted.has(r.item.id);

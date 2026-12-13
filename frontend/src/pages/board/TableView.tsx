@@ -1,3 +1,4 @@
+import { COULEUR_PAR_DEFAUT, COULEURS_GROUPES } from "../../palette";
 import { useRef, useState } from "react";
 import { Fragment } from "react";
 import { COLUMN_TYPE_LABEL, formatDays, type Board, type Column, type ColumnType, type Group, type Item, type StatusLabel } from "../../api";
@@ -9,7 +10,7 @@ import type { BoardActions } from "./actions";
 import { childrenOf, isLoadColumn, itemLoad } from "./planning";
 import { useReorderDrag, type DragState } from "./reorder";
 
-const GROUP_COLORS = ["#579bfc", "#a25ddc", "#00c875", "#fdab3d", "#e2445c", "#037f4c", "#ff7575", "#66ccff"];
+const GROUP_COLORS = COULEURS_GROUPES;  // UI-81
 
 export default function TableView({ board, items, actions, readOnly, forceOpen, searching }: {
   board: Board; items: Item[]; actions: BoardActions; readOnly: boolean; forceOpen: Set<number>; searching: boolean;
@@ -109,12 +110,13 @@ function GroupTable({ board, group, reorder, items, actions, readOnly, openDialo
 
   return (
     <div className={`group${drag?.kind === "group" && drag.id === group.id ? " drag-origin" : ""}`} data-group-id={group.id}>
-      <div className="group-title" style={{ color: group.color }}>
+      <div className="group-title">
         {canMoveGroups && (
           <button className="drag-handle" title="Glisser pour déplacer le groupe" aria-label="Déplacer le groupe"
             onPointerDown={(e) => begin(e, { kind: "group", id: group.id, ids: groupIds, label: group.title, color: group.color, threshold: 3 })}>⋮⋮</button>
         )}
         <span className="caret" onClick={() => setCollapsed(!collapsedState)}>{collapsedState ? "▸" : "▾"}</span>
+        <span className="group-dot" style={{ background: group.color }} />
         <EditableText value={group.title} disabled={readOnly} onSave={(title) => actions.updateGroup(group.id, { title })} />
         <span className="group-count">{tasks.length} élément{tasks.length > 1 ? "s" : ""}</span>
         {!readOnly && <button className="ghost" onClick={() => { setDupMenu(false); setMenu(true); }} title="Options du groupe">⋯</button>}
@@ -162,7 +164,7 @@ function GroupTable({ board, group, reorder, items, actions, readOnly, openDialo
         <table className="grid">
           <thead>
             <tr>
-              <th className="color-bar" style={{ background: group.color }} />
+              <th className="color-bar" />
               <th className="name-col">Élément</th>
               {board.columns.map((c, index) => (
                 <th key={c.id} style={{ minWidth: c.width }} data-col-id={c.id}
@@ -209,7 +211,7 @@ function GroupTable({ board, group, reorder, items, actions, readOnly, openDialo
             })}
             {!readOnly && (
               <tr className="add-row">
-                <td className="color-bar" style={{ background: group.color, opacity: 0.5 }} />
+                <td className="color-bar" style={{ background: group.color }} />
                 <td className="name-col" style={{ padding: 0 }}>
                   <input placeholder="＋ Ajouter un élément" value={newName} onChange={(e) => setNewName(e.target.value)}
                     onKeyDown={(e) => {
@@ -290,7 +292,7 @@ function SubRows({ board, group, parent, subs, actions, readOnly, draggedCol }: 
     <>
       {subs.map((sub) => (
         <tr key={sub.id} className="sub-row">
-          <td className="color-bar" style={{ background: group.color, opacity: 0.4 }} />
+          <td className="color-bar" style={{ background: group.color }} />
           <td className="name-col">
             <SubName item={sub} actions={actions} readOnly={readOnly} />
           </td>
@@ -304,7 +306,7 @@ function SubRows({ board, group, parent, subs, actions, readOnly, draggedCol }: 
       ))}
       {!readOnly && (
         <tr className="add-row sub-row">
-          <td className="color-bar" style={{ background: group.color, opacity: 0.25 }} />
+          <td className="color-bar" style={{ background: group.color }} />
           <td className="name-col" style={{ padding: 0 }}>
             <input className="sub-input" placeholder="＋ Ajouter un sous-élément" value={name} autoFocus={!subs.length}
               onChange={(e) => setName(e.target.value)}
@@ -410,7 +412,7 @@ function LabelsDialog({ column, onClose, onSave }: { column: Column; onClose: ()
           <button className="ghost danger" onClick={() => setLabels(labels.filter((_, j) => j !== i))} title="Supprimer">✕</button>
         </div>
       ))}
-      <button onClick={() => setLabels([...labels, { id: `l${Date.now().toString(36)}`, label: "Nouvelle étiquette", color: "#579bfc", done: false }])}>
+      <button onClick={() => setLabels([...labels, { id: `l${Date.now().toString(36)}`, label: "Nouvelle étiquette", color: COULEUR_PAR_DEFAUT, done: false }])}>
         ＋ Ajouter une étiquette
       </button>
       <p className="small muted">Supprimer une étiquette vide la cellule des éléments qui l'utilisaient. « Terminé » compte dans l'avancement du projet.</p>

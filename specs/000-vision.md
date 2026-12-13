@@ -4,8 +4,8 @@ Statut : **Validée**
 
 ## Pourquoi
 
-Outil interne de gestion de projets pour une ETI, inspiré de l'ergonomie de Monday
-(tableaux, colonnes typées, groupes), en plus léger, avec ce qui manquait dans Monday
+Outil de gestion de projets pour une ETI, reprenant l'ergonomie familière des outils de suivi
+en tableaux (colonnes typées, groupes), en plus léger, avec ce qui manquait souvent à ces outils
 pour la DSI : **une vraie vue portefeuille projets**, sans abonnement supplémentaire.
 
 ## Utilisateurs
@@ -19,7 +19,7 @@ pour la DSI : **une vraie vue portefeuille projets**, sans abonnement supplémen
 
 ## Périmètre v0 (exploratoire)
 
-- VIS-01 : Tableaux de type Monday : groupes, éléments, colonnes typées (texte, statut, personne, date, nombre).
+- VIS-01 : Tableaux de suivi : groupes, éléments, colonnes typées (texte, statut, personne, date, nombre).
 - VIS-02 : Vues tableau et Kanban.
 - VIS-03 : Chaque tableau est un projet, avec une fiche projet.
 - VIS-04 : Vue portefeuille transverse.

@@ -3,7 +3,7 @@
 Statut : **Implémentée** — décisions du 11/12/2026. Interface : voir [010-interface.md](010-interface.md)
 
 Objectif : permettre à chaque service (DSI, Direction des achats, Direction industrielle…)
-de piloter **son portefeuille de projets**, ce qui manquait dans Monday (ou était payant).
+de piloter **son portefeuille de projets**, ce qui manque souvent aux outils de suivi en tableaux (ou y est payant).
 Il n'y a pas de vue « on voit tout » : on voit les portefeuilles auxquels on a accès.
 
 ## Fiche projet (sur chaque tableau)

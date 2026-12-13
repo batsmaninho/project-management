@@ -4,16 +4,19 @@ from datetime import date
 from decimal import Decimal
 from typing import Any
 
+from app.core.palette import AMBRE, ARDOISE, BRIQUE, SAUGE
+
 # Rôles particuliers de colonnes (réglage « role ») : colonnes de charge (spec 012)
 ROLE_LOAD_PLANNED = "load_planned"
 ROLE_LOAD_SPENT = "load_spent"
 LOAD_ROLES = (ROLE_LOAD_PLANNED, ROLE_LOAD_SPENT)
 
 DEFAULT_STATUS_LABELS: list[dict[str, Any]] = [
-    {"id": "todo", "label": "À faire", "color": "#c4c4c4"},
-    {"id": "doing", "label": "En cours", "color": "#fdab3d"},
-    {"id": "stuck", "label": "Bloqué", "color": "#e2445c"},
-    {"id": "done", "label": "Terminé", "color": "#00c875", "done": True},
+    # UI-82
+    {"id": "todo", "label": "À faire", "color": ARDOISE},
+    {"id": "doing", "label": "En cours", "color": AMBRE},
+    {"id": "stuck", "label": "Bloqué", "color": BRIQUE},
+    {"id": "done", "label": "Terminé", "color": SAUGE, "done": True},
 ]
 
 

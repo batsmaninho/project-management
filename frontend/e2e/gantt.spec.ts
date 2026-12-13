@@ -20,7 +20,7 @@ test.beforeEach(async ({ page }) => {
   const etude = tableau.groups[0]!.id;
   await page.request.patch(`/api/groups/${etude}`, { data: { title: "Étude" } });
   const deploiement = ((await (await page.request.post(`/api/boards/${projet}/groups`,
-    { data: { title: "Déploiement", color: "#00c875" } })).json()) as { id: number }).id;
+    { data: { title: "Déploiement", color: "#3f8f5f" } })).json()) as { id: number }).id;
   const creer = async (group_id: number, name: string, values: object, is_milestone = false) => {
     const rep = await page.request.post(`/api/boards/${projet}/items`, { data: { group_id, name, values, is_milestone } });
     if (!rep.ok()) throw new Error(`Création de « ${name} » : ${rep.status()} ${await rep.text()}`);
@@ -67,7 +67,7 @@ test("DEP-40 : une barre par élément, regroupées par groupe, losange pour le 
   await expect(gantt.locator(".gp-milestone")).toHaveCount(1);
   await expect(gantt.locator(".gp-milestone")).toHaveAttribute("title", "◆ Validation : 11/03/2027");
   // Les barres prennent la couleur de leur groupe
-  await expect(barre(page, "Formation")).toHaveCSS("background-color", "rgb(0, 200, 117)");
+  await expect(barre(page, "Formation")).toHaveCSS("background-color", "rgb(63, 143, 95)");
   // Deux flèches : Analyse → Conception, Conception → Validation
   await expect(gantt.locator("svg.gp-arrows > path")).toHaveCount(2);
   // Les barres sont à leur place : Conception commence là où Analyse finit (+1 jour)
@@ -118,7 +118,7 @@ test("DEP-40 DEP-53 : déplacer une barre ouvre la fenêtre d'impact ; Annuler l
   const lignes = chrono.locator(".gp-canvas > div:not(.tl-marker)");
   const ancienne = (await lignes.nth(0).locator(".gp-bar.ghost").boundingBox())!;
   const nouvelle = lignes.nth(0).locator(".gp-bar:not(.ghost)");
-  await expect(nouvelle).toHaveCSS("background-color", "rgb(61, 109, 234)");
+  await expect(nouvelle).toHaveCSS("background-color", "rgb(29, 111, 138)");
   const jourFenetre = ancienne.width / 5;
   expect(Math.round((await nouvelle.boundingBox())!.x - ancienne.x)).toBe(Math.round(3 * jourFenetre));
 

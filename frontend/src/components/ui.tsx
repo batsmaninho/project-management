@@ -1,3 +1,4 @@
+import { couleurPersonne } from "../palette";
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import {
   api, AXES, AXIS_LABEL, HEALTH_COLOR, HEALTH_LABEL, initials,
@@ -113,7 +114,7 @@ export function Popover({ onClose, children, style, className }: {
 // ─── Petits éléments visuels ──────────────────────────────────────────────
 
 export function Avatar({ user }: { user: { name: string } }) {
-  return <span className="avatar" title={user.name}>{initials(user.name)}</span>;
+  return <span className="avatar" title={user.name} style={{ background: couleurPersonne(user.name) }}>{initials(user.name)}</span>;
 }
 
 export function HealthDot({ value, overridden, title }: { value: Health; overridden?: boolean; title?: string }) {

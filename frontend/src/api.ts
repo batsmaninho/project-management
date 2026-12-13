@@ -1,3 +1,4 @@
+import { METEO } from "./palette";
 // Accès à l'API et types partagés (miroir de backend/app/api/schemas.py)
 
 export type Role = "owner" | "member" | "viewer";
@@ -87,7 +88,7 @@ export async function api<T = unknown>(path: string, options: { method?: string;
 // ─── Libellés ───────────────────────────────────────────────────────────────
 
 export const HEALTH_LABEL: Record<Health, string> = { green: "Vert", amber: "Orange", red: "Rouge" };
-export const HEALTH_COLOR: Record<Health, string> = { green: "#00c875", amber: "#fdab3d", red: "#e2445c" };
+export const HEALTH_COLOR: Record<Health, string> = METEO;  // UI-83
 export const AXIS_LABEL: Record<Axis, string> = { global: "Globale", cost: "Coût", time: "Délai", resources: "Ressources" };
 export const AXES: Axis[] = ["global", "cost", "time", "resources"];
 export const AXIS_FIELD: Record<Axis, keyof ProjectFields> = {

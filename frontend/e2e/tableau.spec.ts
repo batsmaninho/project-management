@@ -39,12 +39,19 @@ test("UI-21 UI-22 : onglets du projet et barre d'outils", async ({ page }) => {
 test("UI-30 UI-31 UI-33 ORD-25 : groupes dans l'ordre, nombre d'éléments, ligne d'ajout, « + groupe » en dernier", async ({ page }) => {
   await expect(page.locator(".group-title .editable")).toHaveText(["Cadrage", "Paramétrage", "Formation & bascule"]);
   for (const [titre, couleur] of [
-    ["Cadrage", "rgb(87, 155, 252)"], ["Paramétrage", "rgb(162, 93, 220)"], ["Formation & bascule", "rgb(0, 200, 117)"],
+    ["Cadrage", "rgb(29, 111, 138)"], ["Paramétrage", "rgb(142, 74, 140)"], ["Formation & bascule", "rgb(63, 143, 95)"],
   ]) {
     const g = groupe(page, titre!);
-    // Couleur du groupe : titre, et bandeau à gauche de chaque ligne
-    await expect(g.locator(".group-title")).toHaveCSS("color", couleur!);
-    await expect(g.locator("td.color-bar").first()).toHaveCSS("background-color", couleur!);
+    // Couleur du groupe (pétrole, prune, sauge) : pastille devant le titre, qui reste en texte normal,
+    // et liseré de 3 px à gauche de chaque ligne (3 éléments et la ligne d'ajout)
+    await expect(g.locator(".group-title")).toHaveCSS("color", "rgb(31, 41, 55)");
+    await expect(g.locator(".group-dot")).toHaveCSS("background-color", couleur!);
+    const lisere = g.locator("tbody tr:not(.group-footer) td.color-bar");
+    await expect(lisere).toHaveCount(4);
+    for (const td of await lisere.all()) {
+      await expect(td).toHaveCSS("background-color", couleur!);
+      expect(Math.round((await td.boundingBox())!.width)).toBe(3);
+    }
     await expect(g.locator(".group-count")).toHaveText("3 éléments");
     await expect(g.getByPlaceholder("＋ Ajouter un élément")).toBeVisible();
   }
@@ -68,15 +75,20 @@ test("UI-30 : un groupe se replie et se déplie", async ({ page }) => {
   await expect(cadrage.locator("table.grid")).toBeVisible();
 });
 
-test("UI-32 : statut coloré, menu d'étiquettes, pastille d'initiales, date dépassée en rouge", async ({ page }) => {
+test("UI-32 : statut en badge, menu d'étiquettes, pastille d'initiales, date dépassée en rouge", async ({ page }) => {
   // Le 20/03/2027, « Reprise des données fournisseurs » (bloquée, fin le 01/03/2027) est en retard
   await page.clock.setFixedTime(new Date("2027-03-20T10:00:00"));
   await ouvrirProjet(page, DEMO.erp);
   const recueil = ligne(page, "Recueil des besoins métiers");
-  // Statut « Terminé » : la cellule entière prend la couleur de l'étiquette (#00c875)
+  // Statut « Terminé » (sauge) : badge à fond pâle et texte foncé ; la cellule elle-même n'est pas colorée
   const statut = recueil.locator(".cell.status");
   await expect(statut).toHaveText("Terminé");
-  await expect(statut).toHaveCSS("background-color", "rgb(0, 200, 117)");
+  await expect(statut).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  const badge = statut.locator(".status-badge");
+  await expect(badge).toHaveCSS("background-color", "rgb(228, 239, 233)");
+  await expect(badge).toHaveCSS("color", "rgb(44, 100, 67)");
+  // Le point du badge est dans la couleur de l'étiquette
+  expect(await badge.evaluate((e) => getComputedStyle(e, "::before").backgroundColor)).toBe("rgb(63, 143, 95)");
   await statut.click();
   const menu = page.locator(".popover");
   await expect(menu.locator(".label-opt")).toHaveText(["À faire", "En cours", "Bloqué", "Terminé"]);
@@ -86,7 +98,7 @@ test("UI-32 : statut coloré, menu d'étiquettes, pastille d'initiales, date dé
   await expect(recueil.locator(".avatar")).toHaveText("CM");
   // Dates : en rouge si dépassées et non terminées ; pas en rouge si l'élément est terminé
   await expect(ligne(page, "Reprise des données fournisseurs").locator(".cell.timeline")).toHaveClass(/late/);
-  await expect(ligne(page, "Reprise des données fournisseurs").locator(".cell.timeline")).toHaveCSS("color", "rgb(226, 68, 92)");
+  await expect(ligne(page, "Reprise des données fournisseurs").locator(".cell.timeline")).toHaveCSS("color", "rgb(194, 65, 12)");
   await expect(recueil.locator(".cell.timeline")).not.toHaveClass(/late/);
   await expect(ligne(page, "Plan de formation").locator(".cell.timeline")).not.toHaveClass(/late/);
 });
@@ -153,7 +165,7 @@ test("UI-37 ORD-30 : menu du groupe : couleur actuelle cochée, monter / descend
   await expect(menu.getByRole("button", { name: "↓ Descendre" })).toBeEnabled();
   const supprimer = menu.getByRole("button", { name: "🗑 Supprimer le groupe" });
   await expect(supprimer).toHaveClass(/danger/);
-  await expect(supprimer).toHaveCSS("color", "rgb(226, 68, 92)");
+  await expect(supprimer).toHaveCSS("color", "rgb(194, 65, 12)");
   await page.keyboard.press("Escape");
   // Dernier groupe : « Descendre » grisé
   await groupe(page, "Formation & bascule").getByTitle("Options du groupe").click();

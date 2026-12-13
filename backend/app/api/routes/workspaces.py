@@ -31,6 +31,7 @@ from app.core.models import (
     WorkspaceRole,
 )
 from app.core.columns import default_settings
+from app.core.palette import COULEUR_PAR_DEFAUT
 
 router = APIRouter(prefix="/workspaces", tags=["workspaces"])
 
@@ -193,7 +194,7 @@ def create_board_with_defaults(db: Session, workspace_id: int, name: str, descri
         BoardColumn(title="Charge consommée", type="number", settings={"role": "load_spent", "unit": "j"}, position=5, width=140),
         BoardColumn(title="Dépend de", type="dependency", settings={}, position=6, width=180),  # DEP-20
     ]
-    board.groups = [Group(title="Nouveau groupe", color="#579bfc", position=1)]
+    board.groups = [Group(title="Nouveau groupe", color=COULEUR_PAR_DEFAUT, position=1)]
     db.add(board)
     db.flush()
     return board

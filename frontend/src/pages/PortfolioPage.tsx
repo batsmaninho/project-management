@@ -118,7 +118,7 @@ export default function PortfolioPage() {
       </div>
 
       {isManager && p.pending.length > 0 && (
-        <div className="card" style={{ marginBottom: 18, borderColor: "#fdab3d" }}>
+        <div className="card" style={{ marginBottom: 18, borderColor: "var(--amber)" }}>
           <h3>Demandes de rattachement en attente ({p.pending.length})</h3>
           {p.pending.map((x) => (
             <div key={x.id} className="member-row">
@@ -255,7 +255,7 @@ function AssessmentDialog({ project, portfolioId, onClose }: { project: Portfoli
         <label>Criticité</label>
         <div className="seg">
           {[1, 2, 3, 4, 5].map((n) => (
-            <button key={n} onClick={() => setCrit(n)} style={crit === n ? { background: "#a25ddc", color: "#fff" } : undefined}>{n}</button>
+            <button key={n} onClick={() => setCrit(n)} style={crit === n ? { background: "var(--jalon)", color: "var(--blanc)" } : undefined}>{n}</button>
           ))}
           <button onClick={() => setCrit(null)}>—</button>
         </div>
@@ -271,10 +271,10 @@ function AssessmentDialog({ project, portfolioId, onClose }: { project: Portfoli
                 <div className="seg">
                   {(["green", "amber", "red"] as Health[]).map((h) => (
                     <button key={h} onClick={() => setOverrides({ ...overrides, [a]: h })}
-                      style={overrides[a] === h ? { background: HEALTH_COLOR[h], color: "#fff" } : undefined}>{HEALTH_LABEL[h]}</button>
+                      style={overrides[a] === h ? { background: HEALTH_COLOR[h], color: "var(--blanc)" } : undefined}>{HEALTH_LABEL[h]}</button>
                   ))}
                   <button onClick={() => setOverrides({ ...overrides, [a]: null })}
-                    style={overrides[a] === null ? { background: "#eef1f8", fontWeight: 600 } : undefined} title="Pas de surcharge">Aucune</button>
+                    style={overrides[a] === null ? { background: "var(--neutre-100)", fontWeight: 600 } : undefined} title="Pas de surcharge">Aucune</button>
                 </div>
               </td>
             </tr>

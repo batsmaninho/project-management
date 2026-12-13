@@ -19,7 +19,7 @@ def fill(c, board, users):
     k = _cols(board)
     bid = board["id"]
     g1 = board["groups"][0]
-    g2 = c.post(f"/api/boards/{bid}/groups", json={"title": "Recette", "color": "#00c875"}).json()
+    g2 = c.post(f"/api/boards/{bid}/groups", json={"title": "Recette", "color": "#3f8f5f"}).json()
 
     def add(group, name, values=None, parent=None):
         r = c.post(f"/api/boards/{bid}/items", json={

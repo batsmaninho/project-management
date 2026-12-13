@@ -109,7 +109,7 @@ export default function ProjectSheet({ board, actions, readOnly, stats }: {
                       <div className="seg">
                         {(["green", "amber", "red"] as Health[]).map((h) => (
                           <button key={h} type="button" onClick={() => set(field, h)}
-                            style={draft[field] === h ? { background: HEALTH_COLOR[h], color: "#fff" } : undefined}>
+                            style={draft[field] === h ? { background: HEALTH_COLOR[h], color: "var(--blanc)" } : undefined}>
                             {HEALTH_LABEL[h]}
                           </button>
                         ))}
