@@ -1,6 +1,7 @@
 """Initialisation au démarrage : premier administrateur et données de démonstration."""
 
 import logging
+from datetime import date
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -46,8 +47,13 @@ def ensure_initial_admin(db: Session) -> None:
     log.info("Administrateur initial créé : %s", email)
 
 
-def seed_demo(db: Session) -> None:
-    """Crée un espace de démonstration si aucun espace n'existe."""
+def seed_demo(db: Session, today: date | None = None) -> None:
+    """Crée les données de démonstration (spec 016) si aucun espace n'existe (DEMO-01).
+
+    `today` : jour du peuplement, d'où partent les dates relatives (DEMO-60).
+    """
+    from app.demo import completer_dsi, peupler_achats
+
     from app.api.routes.workspaces import create_board_with_defaults
 
     if db.scalar(select(func.count()).select_from(Workspace)):
@@ -78,8 +84,6 @@ def seed_demo(db: Session) -> None:
     db.flush()
 
     board = create_board_with_defaults(db, ws.id, "Déploiement nouvel ERP", "Projet de migration ERP 2027")
-    from datetime import date
-
     board.manager_id = people[1].id
     board.sponsor = "Direction financière"
     board.phase, board.health, board.priority = "execution", "amber", "high"
@@ -99,6 +103,7 @@ def seed_demo(db: Session) -> None:
     board.portfolio_id, board.portfolio_status, board.criticality = pf.id, LINK_APPROVED, 5
     board.override_resources = "red"
     board.override_comment = "Intégrateur en sous-effectif : ressources à risque"
+    others: list = []
     for name, manager, sponsor, phase, health, prio, start, end, budget, spent in [
         ("Renouvellement parc PC", people[2], "DSI", "execution", "green", "medium",
          date(2027, 2, 1), date(2027, 9, 30), 220000, 40000),
@@ -112,6 +117,7 @@ def seed_demo(db: Session) -> None:
         other.portfolio_id = pf.id
         other.portfolio_status = LINK_PENDING if health == "red" else LINK_APPROVED
         other.criticality = 3
+        others.append(other)
     status_col, person_col, tl_col, planned_col, spent_col, dep_col = board.columns
     board.groups[0].title = "Cadrage"
     from app.core.models import Group
@@ -163,6 +169,9 @@ def seed_demo(db: Session) -> None:
             created_by_id=admin.id,
             values={str(status_col.id): st, str(planned_col.id): planned, str(spent_col.id): spent},
         ))
+    # Spec 016 : tâches des deux autres projets DSI, puis le portefeuille Achats
+    completer_dsi(db, admin, people[1], people[2], people[3], *others)
+    peupler_achats(db, admin, today or date.today())
     db.commit()
     log.info("Données de démonstration créées")
 

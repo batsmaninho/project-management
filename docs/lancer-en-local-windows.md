@@ -31,7 +31,9 @@ Le site tourne seulement sur ce PC, et seulement quand on le lance : il n'est pa
    INITIAL_ADMIN_PASSWORD=un-mot-de-passe-long
    ```
 
-   Laisser `SEED_DEMO=true` pour avoir un espace, trois projets et un portefeuille de démonstration au premier démarrage.
+   Laisser `SEED_DEMO=true` pour avoir deux espaces et deux portefeuilles de démonstration complets au premier démarrage.
+   Ils ne sont créés que sur une base vide : pour les recréer, il faut effacer la base (`docker compose down -v`,
+   ce qui supprime **toutes** les données), puis relancer.
    Le fichier `.env` reste sur le PC : il n'est jamais envoyé sur GitHub.
 
 ## Lancer le site
