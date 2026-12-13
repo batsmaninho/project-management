@@ -81,12 +81,12 @@ Identité visuelle propre à l'outil, sans reprendre celle d'un produit existant
 ## Identité visuelle — à venir (Brouillon, 13/12/2026)
 
 Objectif : une apparence propre à l'outil. La palette et l'affichage actuels reprennent ceux
-d'un produit du marché (couleurs au code près, cellules de statut pleines, bandeau de groupe) ;
+d'un produit du marché (couleurs au code près, cellules de statut pleines, titre de groupe coloré) ;
 ils sont remplacés. La logique vert / orange / rouge est conservée.
 
 Quand cette section sera validée, UI-30 et UI-32 seront modifiées ainsi :
 
-- **UI-30** devient : groupes les uns sous les autres, chacun avec sa couleur affichée par une **pastille devant le titre** (plus de bandeau vertical à gauche), repliables, renommables ; « + Groupe » en bas.
+- **UI-30** devient : groupes les uns sous les autres, repliables, renommables ; « + Groupe » en bas. La couleur du groupe apparaît par une **pastille devant le titre** (titre en texte normal, non coloré) et par un **liseré fin (3 px) à gauche de chaque ligne** du groupe, pour montrer l'appartenance des éléments. (Demande du propriétaire du 13/12/2026.)
 - **UI-32** devient : identique, sauf le statut, affiché en **badge** : fond pâle, point et texte dans la couleur de l'étiquette (texte plus foncé pour rester lisible). La cellule n'est plus entièrement colorée.
 
 Nouvelles exigences :
