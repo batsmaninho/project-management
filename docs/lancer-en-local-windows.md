@@ -13,8 +13,8 @@ Le site tourne seulement sur ce PC, et seulement quand on le lance : il n'est pa
 
    ```powershell
    cd $HOME\Documents
-   git clone https://github.com/batsmaninho/Project.git
-   cd Project
+   git clone https://github.com/batsmaninho/project-management.git
+   cd project-management
    ```
 
 4. **Créer le fichier de configuration** `.env` à partir de l'exemple :
@@ -36,7 +36,7 @@ Le site tourne seulement sur ce PC, et seulement quand on le lance : il n'est pa
 
 ## Lancer le site
 
-Docker Desktop doit être démarré. Dans PowerShell, depuis le dossier `Project` :
+Docker Desktop doit être démarré. Dans PowerShell, depuis le dossier `project-management` :
 
 ```powershell
 docker compose up --build -d
