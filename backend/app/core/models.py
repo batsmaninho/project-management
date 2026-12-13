@@ -11,6 +11,7 @@ sous la forme {"<id de colonne>": valeur}.
 """
 
 from datetime import date, datetime, timezone
+from typing import Final, Literal
 
 from sqlalchemy import (
     Boolean,
@@ -33,21 +34,27 @@ def utcnow() -> datetime:
     return datetime.now(timezone.utc)
 
 
+# Valeurs permises des colonnes texte à liste fermée (contrôlées à l'entrée par l'API)
+WorkspaceRole = Literal["owner", "member", "viewer"]
+PortfolioRole = Literal["manager", "contributor", "viewer"]
+LinkStatus = Literal["pending", "approved", "rejected"]
+TemplateKind = Literal["group", "project"]
+
 # Rôles dans un espace de travail, du plus fort au plus faible
-ROLE_OWNER = "owner"  # gère les membres et peut supprimer l'espace
-ROLE_MEMBER = "member"  # crée et modifie tableaux, colonnes, éléments
-ROLE_VIEWER = "viewer"  # lecture seule
+ROLE_OWNER: Final = "owner"  # gère les membres et peut supprimer l'espace
+ROLE_MEMBER: Final = "member"  # crée et modifie tableaux, colonnes, éléments
+ROLE_VIEWER: Final = "viewer"  # lecture seule
 ROLES = (ROLE_OWNER, ROLE_MEMBER, ROLE_VIEWER)
 
 # Rôles dans un portefeuille
-PF_MANAGER = "manager"
-PF_CONTRIBUTOR = "contributor"
-PF_VIEWER = "viewer"
+PF_MANAGER: Final = "manager"
+PF_CONTRIBUTOR: Final = "contributor"
+PF_VIEWER: Final = "viewer"
 
 # Rattachement d'un projet à son portefeuille
-LINK_PENDING = "pending"
-LINK_APPROVED = "approved"
-LINK_REJECTED = "rejected"
+LINK_PENDING: Final = "pending"
+LINK_APPROVED: Final = "approved"
+LINK_REJECTED: Final = "rejected"
 
 # Fiche projet
 PROJECT_PHASES = ("idea", "framing", "execution", "closing", "done", "on_hold")
@@ -96,7 +103,7 @@ class WorkspaceMember(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     workspace_id: Mapped[int] = mapped_column(ForeignKey("workspaces.id", ondelete="CASCADE"))
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
-    role: Mapped[str] = mapped_column(String(20), default=ROLE_MEMBER)
+    role: Mapped[WorkspaceRole] = mapped_column(String(20), default=ROLE_MEMBER)
 
     workspace: Mapped[Workspace] = relationship(back_populates="members")
     user: Mapped[User] = relationship()
@@ -126,7 +133,7 @@ class PortfolioMember(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     portfolio_id: Mapped[int] = mapped_column(ForeignKey("portfolios.id", ondelete="CASCADE"))
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
-    role: Mapped[str] = mapped_column(String(20), default=PF_VIEWER)
+    role: Mapped[PortfolioRole] = mapped_column(String(20), default=PF_VIEWER)
 
     portfolio: Mapped[Portfolio] = relationship(back_populates="members")
     user: Mapped[User] = relationship()
@@ -164,7 +171,7 @@ class Board(Base):
     portfolio_id: Mapped[int | None] = mapped_column(
         ForeignKey("portfolios.id", ondelete="SET NULL"), index=True
     )
-    portfolio_status: Mapped[str | None] = mapped_column(String(10))
+    portfolio_status: Mapped[LinkStatus | None] = mapped_column(String(10))
     portfolio_note: Mapped[str] = mapped_column(Text, default="")  # motif de refus
     # Surcharges du gestionnaire de portefeuille (PORT-05) : null = pas de surcharge
     override_health: Mapped[str | None] = mapped_column(String(10))
@@ -255,8 +262,8 @@ class AuditLog(Base):
 
 
 # Modèles de groupes et de projets (spec 015)
-TEMPLATE_GROUP = "group"
-TEMPLATE_PROJECT = "project"
+TEMPLATE_GROUP: Final = "group"
+TEMPLATE_PROJECT: Final = "project"
 
 
 class Template(Base):
@@ -269,7 +276,7 @@ class Template(Base):
     __tablename__ = "templates"
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    kind: Mapped[str] = mapped_column(String(10))  # group | project
+    kind: Mapped[TemplateKind] = mapped_column(String(10))
     name: Mapped[str] = mapped_column(String(255))
     description: Mapped[str] = mapped_column(Text, default="")
     author_id: Mapped[int | None] = mapped_column(
@@ -279,7 +286,7 @@ class Template(Base):
     portfolio_id: Mapped[int | None] = mapped_column(
         ForeignKey("portfolios.id", ondelete="CASCADE"), index=True
     )
-    status: Mapped[str | None] = mapped_column(String(10))  # pending | approved | rejected
+    status: Mapped[LinkStatus | None] = mapped_column(String(10))
     note: Mapped[str] = mapped_column(Text, default="")  # motif de refus
     content: Mapped[dict] = mapped_column(JSONB, default=dict)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

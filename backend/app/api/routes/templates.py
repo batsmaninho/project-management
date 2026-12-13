@@ -28,6 +28,7 @@ from app.api.schemas import (
     TemplateSave,
     TemplateUpdate,
     TemplateUse,
+    brief,
 )
 from app.core.copying import apply_template, duplicate_board, duplicate_group, snapshot
 from app.core.database import get_db
@@ -54,7 +55,7 @@ router = APIRouter(tags=["templates"])
 
 def _out(t: Template) -> TemplateOut:
     return TemplateOut(
-        id=t.id, kind=t.kind, name=t.name, description=t.description, author=t.author,
+        id=t.id, kind=t.kind, name=t.name, description=t.description, author=brief(t.author),
         portfolio_id=t.portfolio_id, portfolio_name=t.portfolio.name if t.portfolio else None,
         status=t.status, note=t.note, created_at=t.created_at,
     )
@@ -214,8 +215,10 @@ def template_catalog(
     ).all() if pf_ids else []
     groups: dict[int, PortfolioTemplates] = {}
     for t in shared:
-        groups.setdefault(t.portfolio_id, PortfolioTemplates(id=t.portfolio_id, name=t.portfolio.name, templates=[]))
-        groups[t.portfolio_id].templates.append(_out(t))
+        pf = t.portfolio
+        if pf is None:  # exclu par la requête (portfolio_id dans pf_ids)
+            continue
+        groups.setdefault(pf.id, PortfolioTemplates(id=pf.id, name=pf.name, templates=[])).templates.append(_out(t))
     return TemplateCatalog(mine=[_out(t) for t in mine], portfolios=sorted(groups.values(), key=lambda p: p.name))
 
 

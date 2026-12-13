@@ -117,19 +117,19 @@ def duplicate_board(
     """DUP-12 à DUP-15 : copie des colonnes, groupes, éléments et d'une partie de la fiche."""
     col_map: dict[int, int] = {}
     for c in source.columns:
-        new = BoardColumn(
+        new_col = BoardColumn(
             board_id=target.id, title=c.title, type=c.type, settings=copy.deepcopy(c.settings),
             position=c.position, width=c.width,
         )
-        db.add(new)
+        db.add(new_col)
         db.flush()
-        col_map[c.id] = new.id
+        col_map[c.id] = new_col.id
     group_map: dict[int, int] = {}
     for g in source.groups:
-        new = Group(board_id=target.id, title=g.title, color=g.color, position=g.position)
-        db.add(new)
+        new_group = Group(board_id=target.id, title=g.title, color=g.color, position=g.position)
+        db.add(new_group)
         db.flush()
-        group_map[g.id] = new.id
+        group_map[g.id] = new_group.id
     copy_items(
         db, user, list(source.items), target, {c.id: c for c in source.columns}, col_map, group_map,
         with_values=with_values, keep_external_deps=False, member_ids=member_ids,

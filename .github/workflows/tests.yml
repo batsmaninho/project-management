@@ -1,5 +1,5 @@
-# Tests back-end et traçabilité spec ↔ tests (méthode SDD) à chaque pull request vers main
-# et à chaque fusion. Mêmes commandes qu'en local (voir CLAUDE.md).
+# Tests back-end, types de l'interface et traçabilité spec ↔ tests (méthode SDD),
+# à chaque pull request vers main et à chaque fusion. Mêmes commandes qu'en local (voir CLAUDE.md).
 name: Tests
 
 on:
@@ -26,6 +26,29 @@ jobs:
 
       - name: Vérifier que chaque exigence est citée par un test
         run: python3 scripts/tracabilite.py
+
+  types-interface:
+    name: Types de l'interface (tsc)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Installer Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Installer les dépendances
+        run: npm ci --no-audit --no-fund
+
+      - name: Vérifier les types
+        run: npx tsc -b
 
   tests:
     name: Tests back-end

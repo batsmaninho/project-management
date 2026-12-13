@@ -36,6 +36,11 @@ class UserBrief(ORM):
     email: str
 
 
+def brief(user: Any) -> UserBrief | None:
+    """Utilisateur (objet de la base) → UserBrief ; None reste None."""
+    return None if user is None else UserBrief.model_validate(user)
+
+
 class LoginIn(BaseModel):
     email: EmailStr
     password: str

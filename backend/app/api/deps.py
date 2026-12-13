@@ -10,6 +10,7 @@ from app.core.models import (
     PF_MANAGER,
     PF_VIEWER,
     PortfolioMember,
+    PortfolioRole,
     ROLE_MEMBER,
     ROLE_OWNER,
     ROLE_VIEWER,
@@ -17,6 +18,7 @@ from app.core.models import (
     Board,
     User,
     WorkspaceMember,
+    WorkspaceRole,
 )
 from app.core.security import read_session_token
 from app.core.settings import get_settings
@@ -39,7 +41,7 @@ def require_superadmin(user: User = Depends(get_current_user)) -> User:
     return user
 
 
-def workspace_role(db: Session, user: User, workspace_id: int) -> str | None:
+def workspace_role(db: Session, user: User, workspace_id: int) -> WorkspaceRole | None:
     return db.scalar(
         select(WorkspaceMember.role).where(
             WorkspaceMember.workspace_id == workspace_id,
@@ -48,7 +50,7 @@ def workspace_role(db: Session, user: User, workspace_id: int) -> str | None:
     )
 
 
-def check_workspace(db: Session, user: User, workspace_id: int, min_role: str) -> str:
+def check_workspace(db: Session, user: User, workspace_id: int, min_role: str) -> WorkspaceRole:
     """Vérifie l'accès à un espace. Renvoie 404 si l'utilisateur n'en est pas membre,
     pour ne pas révéler l'existence des espaces des autres."""
     role = workspace_role(db, user, workspace_id)
@@ -62,7 +64,7 @@ def check_workspace(db: Session, user: User, workspace_id: int, min_role: str) -
 _PF_RANK = {PF_VIEWER: 1, PF_CONTRIBUTOR: 2, PF_MANAGER: 3}
 
 
-def portfolio_role(db: Session, user: User, portfolio_id: int) -> str | None:
+def portfolio_role(db: Session, user: User, portfolio_id: int) -> PortfolioRole | None:
     return db.scalar(
         select(PortfolioMember.role).where(
             PortfolioMember.portfolio_id == portfolio_id,
@@ -71,7 +73,7 @@ def portfolio_role(db: Session, user: User, portfolio_id: int) -> str | None:
     )
 
 
-def check_portfolio(db: Session, user: User, portfolio_id: int, min_role: str) -> str:
+def check_portfolio(db: Session, user: User, portfolio_id: int, min_role: str) -> PortfolioRole:
     """PORT-37 : un non-membre reçoit 404, comme pour les espaces."""
     role = portfolio_role(db, user, portfolio_id)
     if role is None:

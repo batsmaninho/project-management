@@ -7,7 +7,7 @@ from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.api.deps import audit, get_current_user, require_superadmin
-from app.api.schemas import AuditOut, UserBrief, UserCreate, UserOut, UserUpdate
+from app.api.schemas import AuditOut, UserBrief, UserCreate, UserOut, UserUpdate, brief
 from app.core.database import get_db
 from app.core.models import AuditLog, User
 from app.core.security import hash_password
@@ -109,7 +109,7 @@ def platform_audit(
     users = {u.id: u for u in db.scalars(select(User).where(User.id.in_(ids)))} if ids else {}
     return [
         AuditOut(
-            id=log.id, at=log.at, user=users.get(log.user_id), entity=log.entity,
+            id=log.id, at=log.at, user=brief(users.get(log.user_id) if log.user_id else None), entity=log.entity,
             entity_id=log.entity_id, action=log.action, details=log.details,
         )
         for log in logs

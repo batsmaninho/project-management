@@ -3,6 +3,7 @@
 import hashlib
 import json
 from datetime import date, timedelta
+from typing import Any
 
 from app.core.models import Board, BoardColumn, Item
 
@@ -116,7 +117,7 @@ def impact(board: Board, item: Item, before: dict[int, dict], after: dict[int, d
         raise ValueError("Impact sur le planning impossible sans colonne « Chronologie »")
     tl_key = str(tl.id)
     by_id = {i.id: i for i in board.items}
-    rows = []
+    rows: list[dict[str, Any]] = []
     for item_id, delta in shifts.items():
         i = by_id[item_id]
         rows.append({

@@ -11,7 +11,7 @@ from openpyxl.styles import Font, PatternFill
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.api.deps import audit, get_board_checked, get_current_user
+from app.api.deps import audit, check_workspace, get_board_checked, get_current_user
 from app.api.schemas import (
     BoardOut,
     BoardUpdate,
@@ -25,6 +25,7 @@ from app.api.schemas import (
     ItemOut,
     ItemUpdate,
     ProjectFields,
+    UserBrief,
 )
 from datetime import date
 
@@ -116,11 +117,11 @@ def get_board(board_id: int, user: User = Depends(get_current_user), db: Session
         workspace_id=board.workspace_id,
         name=board.name,
         description=board.description,
-        role=workspace_role(db, user, board.workspace_id),
-        columns=board.columns,
-        groups=board.groups,
-        items=board.items,
-        members=_member_users(db, board.workspace_id),
+        role=check_workspace(db, user, board.workspace_id, ROLE_VIEWER),
+        columns=[ColumnOut.model_validate(c) for c in board.columns],
+        groups=[GroupOut.model_validate(g) for g in board.groups],
+        items=[ItemOut.model_validate(i) for i in board.items],
+        members=[UserBrief.model_validate(u) for u in _member_users(db, board.workspace_id)],
         **load_totals(board),
         planning_end=planning.planning_end(board, {i.id: i.values for i in board.items}),
         planning_version=planning.planning_version(board),

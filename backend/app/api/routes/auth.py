@@ -79,7 +79,7 @@ def login(body: LoginIn, request: Request, response: Response, db: Session = Dep
         create_session_token(user.id),
         max_age=settings.SESSION_HOURS * 3600,
         httponly=True,
-        secure=settings.COOKIE_SECURE,
+        secure=bool(settings.COOKIE_SECURE),
         samesite="lax",
     )
     audit(db, user, "login", "user", user.id, ip=ip)  # AUD-05
