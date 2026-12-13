@@ -263,6 +263,6 @@ def test_export_readable_values(make_user, login):
     )
     sheet = load_workbook(io.BytesIO(c.get(f"/api/boards/{board['id']}/export.xlsx").content)).active
     header = [cell.value for cell in sheet[1]]
-    row = dict(zip(header, [cell.value for cell in sheet[2]]))
+    row = dict(zip(header, [cell.value for cell in sheet[2]], strict=True))
     assert row["Statut"] == "En cours"  # libellé, pas l'identifiant « doing »
     assert row["Responsable"] == "Marc"  # nom, pas l'identifiant

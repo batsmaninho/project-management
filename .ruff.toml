@@ -1,7 +1,31 @@
 # Utilisé par MegaLinter (voir .mega-linter.yml)
 target-version = "py313"
 line-length = 120
+src = ["backend"]
+
+[lint]
+# Règles choisies explicitement : le résultat ne dépend pas des règles par défaut
+# de la version de ruff embarquée par MegaLinter.
+#   E4, E7, E9, F : erreurs (imports inutilisés, noms inconnus…)
+#   B : pièges courants ; I : ordre des imports ; UP : écritures Python modernes ; RUF : règles de ruff
+select = ["E4", "E7", "E9", "F", "B", "I", "UP", "RUF"]
+# UP038 (isinstance avec X | Y) : règle retirée des versions récentes de ruff, car plus lente
+ignore = ["UP038"]
+
+[lint.flake8-bugbear]
+# FastAPI : Depends(...) et Query(...) en valeur par défaut des paramètres, c'est l'usage normal
+extend-immutable-calls = ["fastapi.Depends", "fastapi.Query", "fastapi.params.Depends", "fastapi.params.Query"]
 
 [lint.per-file-ignores]
 # Alembic : les modèles s'importent après la configuration du chemin
 "backend/alembic/env.py" = ["E402"]
+# Migrations générées par Alembic : on ne les réécrit pas
+"backend/alembic/versions/*.py" = ["UP", "I"]
+# Tests : on déballe souvent tout le contexte (c, ws, board, users) sans tout utiliser
+"backend/tests/*.py" = ["RUF"]
+
+[lint.isort]
+# Paquets du projet (backend/app, backend/tests) ; « alembic » est la bibliothèque,
+# pas le dossier backend/alembic des migrations
+known-first-party = ["app", "tests"]
+known-third-party = ["alembic"]

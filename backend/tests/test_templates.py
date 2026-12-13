@@ -129,7 +129,7 @@ def test_dupliquer_un_projet(make_user, login, db):
         [(x["title"], x["type"], x["width"]) for x in src["columns"]]
     assert [g["title"] for g in copy["groups"]] == [g["title"] for g in src["groups"]]
     items = _by_name(copy)
-    col_map = {str(a["id"]): str(b["id"]) for a, b in zip(src["columns"], copy["columns"])}
+    col_map = {str(a["id"]): str(b["id"]) for a, b in zip(src["columns"], copy["columns"], strict=True)}
     k2 = {role: col_map[key] for role, key in d["k"].items()}
     assert items["A"]["values"][k2["person"]] == users["member"].id
     assert items["A"]["values"][k2["load_spent"]] == 1
