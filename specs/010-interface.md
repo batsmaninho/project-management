@@ -2,7 +2,7 @@
 
 Statut : **Implémentée** (v0) — validée le 11/12/2026, le propriétaire a délégué la proposition
 (« en exploratoire »). Elle sera affinée à l'usage.
-Section « Identité visuelle » : **Validée** le 13/12/2026.
+Section « Identité visuelle » : **Implémentée** le 13/12/2026.
 
 Ergonomie familière des outils de suivi en tableaux (groupes, colonnes typées), en plus léger.
 Identité visuelle propre à l'outil, sans reprendre celle d'un produit existant. Nom provisoire : « Project ».
