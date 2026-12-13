@@ -8,10 +8,10 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.responses import StreamingResponse
 from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.api.deps import audit, check_workspace, get_board_checked, get_current_user
+from app.api.deps import audit, check_workspace, get_board_checked, get_child_checked, get_current_user
 from app.api.schemas import (
     BoardOut,
     BoardUpdate,
@@ -30,6 +30,7 @@ from app.api.schemas import (
 from datetime import date
 
 from app.core import planning
+from app.core.boards import next_position
 from app.core.columns import LOAD_ROLES, InvalidValue, default_settings, normalize_value
 from app.core.database import get_db
 from app.core.projects import load_column_ids, load_totals, portfolio_info
@@ -58,27 +59,6 @@ def _member_users(db: Session, workspace_id: int) -> list[User]:
             .order_by(User.name)
         )
     )
-
-
-def _next_position(db: Session, model, **filters) -> float:
-    stmt = select(func.max(model.position))
-    for key, value in filters.items():
-        stmt = stmt.where(getattr(model, key) == value)
-    return (db.scalar(stmt) or 0) + 1
-
-
-def _get_child(db: Session, model, obj_id: int, user: User, min_role: str):
-    """Charge une colonne / un groupe / un élément et vérifie les droits sur son tableau."""
-    obj = db.get(model, obj_id)
-    if obj is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Introuvable")
-    try:
-        board = get_board_checked(db, user, obj.board_id, min_role)
-    except HTTPException as exc:
-        if exc.status_code == status.HTTP_404_NOT_FOUND:
-            raise HTTPException(status.HTTP_404_NOT_FOUND, "Introuvable") from None
-        raise
-    return obj, board
 
 
 def _clean_values(
@@ -201,7 +181,7 @@ def create_column(
         title=body.title,
         type=body.type,
         settings=settings,
-        position=_next_position(db, BoardColumn, board_id=board.id),
+        position=next_position(db, BoardColumn, board_id=board.id),
     )
     db.add(column)
     db.flush()
@@ -217,7 +197,7 @@ def update_column(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    column, board = _get_child(db, BoardColumn, column_id, user, ROLE_MEMBER)
+    column, board = get_child_checked(db, BoardColumn, column_id, user, ROLE_MEMBER)
     changes = body.model_dump(exclude_unset=True)
     if "labels" in changes:
         if column.type != "status":
@@ -243,7 +223,7 @@ def update_column(
 
 @router.delete("/columns/{column_id}", status_code=204)
 def delete_column(column_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    column, board = _get_child(db, BoardColumn, column_id, user, ROLE_MEMBER)
+    column, board = get_child_checked(db, BoardColumn, column_id, user, ROLE_MEMBER)
     if column.settings.get("role") in LOAD_ROLES:  # CHG-04
         raise HTTPException(
             status.HTTP_400_BAD_REQUEST, "Les colonnes de charge ne peuvent pas être supprimées"
@@ -272,7 +252,7 @@ def create_group(
         board_id=board.id,
         title=body.title,
         color=body.color,
-        position=_next_position(db, Group, board_id=board.id),
+        position=next_position(db, Group, board_id=board.id),
     )
     db.add(group)
     db.flush()
@@ -288,7 +268,7 @@ def update_group(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    group, board = _get_child(db, Group, group_id, user, ROLE_MEMBER)
+    group, board = get_child_checked(db, Group, group_id, user, ROLE_MEMBER)
     changes = body.model_dump(exclude_unset=True)
     for key, value in changes.items():
         setattr(group, key, value)
@@ -299,7 +279,7 @@ def update_group(
 
 @router.delete("/groups/{group_id}", status_code=204)
 def delete_group(group_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    group, board = _get_child(db, Group, group_id, user, ROLE_MEMBER)
+    group, board = get_child_checked(db, Group, group_id, user, ROLE_MEMBER)
     if len(board.groups) <= 1:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Un tableau doit garder au moins un groupe")
     audit(db, user, "delete", "group", group.id, board.workspace_id, title=group.title)
@@ -403,7 +383,7 @@ def create_item(
         is_milestone=body.is_milestone,
         name=body.name,
         values=values,
-        position=_next_position(db, Item, group_id=group_id),
+        position=next_position(db, Item, group_id=group_id),
         created_by_id=user.id,
     )
     db.add(item)
@@ -426,7 +406,7 @@ def update_item(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    item, board = _get_child(db, Item, item_id, user, ROLE_MEMBER)
+    item, board = get_child_checked(db, Item, item_id, user, ROLE_MEMBER)
     changes = body.model_dump(exclude_unset=True, exclude={"apply_shifts", "planning_version"})
     children = [i for i in board.items if i.parent_id == item.id]
     if "group_id" in changes:
@@ -513,7 +493,7 @@ def update_item(
 
 @router.delete("/items/{item_id}", status_code=204)
 def delete_item(item_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    item, board = _get_child(db, Item, item_id, user, ROLE_MEMBER)
+    item, board = get_child_checked(db, Item, item_id, user, ROLE_MEMBER)
     audit(db, user, "delete", "item", item.id, board.workspace_id, name=item.name, parent_id=item.parent_id)
     _drop_dependencies_to(board, {item.id})
     db.delete(item)

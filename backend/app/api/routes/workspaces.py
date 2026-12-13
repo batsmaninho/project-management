@@ -5,10 +5,12 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.api.deps import audit, check_workspace, get_current_user
+from app.api.services import create_board_from_template, request_link
 from app.api.schemas import (
     AuditOut,
     BoardBrief,
     BoardCreate,
+    TemplateUse,
     MemberOut,
     MemberSet,
     UserBrief,
@@ -22,16 +24,12 @@ from app.core.models import (
     ROLE_OWNER,
     ROLE_VIEWER,
     AuditLog,
-    Board,
-    BoardColumn,
-    Group,
     User,
     Workspace,
     WorkspaceMember,
     WorkspaceRole,
 )
-from app.core.columns import default_settings
-from app.core.palette import COULEUR_PAR_DEFAUT
+from app.core.boards import create_board_with_defaults
 
 router = APIRouter(prefix="/workspaces", tags=["workspaces"])
 
@@ -181,25 +179,6 @@ def remove_member(
 # ─── Tableaux ───────────────────────────────────────────────────────────────
 
 
-def create_board_with_defaults(db: Session, workspace_id: int, name: str, description: str = "") -> Board:
-    position = (db.scalar(select(func.max(Board.position)).where(Board.workspace_id == workspace_id)) or 0) + 1
-    board = Board(workspace_id=workspace_id, name=name, description=description, position=position)
-    board.columns = [
-        BoardColumn(title="Statut", type="status", settings=default_settings("status"), position=1),
-        BoardColumn(title="Responsable", type="person", settings={}, position=2),
-        # DEP-02 : chronologie (début / fin) à la place de l'échéance
-        BoardColumn(title="Début → Fin", type="timeline", settings={}, position=3, width=200),
-        # CHG-01 : charge en jours-homme
-        BoardColumn(title="Charge prévue", type="number", settings={"role": "load_planned", "unit": "j"}, position=4, width=120),
-        BoardColumn(title="Charge consommée", type="number", settings={"role": "load_spent", "unit": "j"}, position=5, width=140),
-        BoardColumn(title="Dépend de", type="dependency", settings={}, position=6, width=180),  # DEP-20
-    ]
-    board.groups = [Group(title="Nouveau groupe", color=COULEUR_PAR_DEFAUT, position=1)]
-    db.add(board)
-    db.flush()
-    return board
-
-
 @router.post("/{workspace_id}/boards", response_model=BoardBrief, status_code=201)
 def create_board(
     workspace_id: int,
@@ -208,10 +187,6 @@ def create_board(
     db: Session = Depends(get_db),
 ):
     """PORT-02, PORT-32 : le créateur est chef de projet ; portefeuille facultatif."""
-    from app.api.routes.portfolios import request_link
-    from app.api.routes.templates import create_board_from_template
-    from app.api.schemas import TemplateUse
-
     check_workspace(db, user, workspace_id, ROLE_MEMBER)
     if body.template_id is not None:  # MOD-30, MOD-31
         use = TemplateUse(template_id=body.template_id, keep_dates=body.keep_dates, start_date=body.start_date)

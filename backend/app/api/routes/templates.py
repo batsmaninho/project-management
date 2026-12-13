@@ -3,7 +3,7 @@
 from datetime import date
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.deps import (
@@ -11,6 +11,7 @@ from app.api.deps import (
     check_portfolio,
     check_workspace,
     get_board_checked,
+    get_child_checked,
     get_current_user,
     portfolio_role,
 )
@@ -30,6 +31,8 @@ from app.api.schemas import (
     TemplateUse,
     brief,
 )
+from app.api.services import portfolio_roles, request_link, usable_template
+from app.core.boards import new_board
 from app.core.copying import apply_template, duplicate_board, duplicate_group, snapshot
 from app.core.database import get_db
 from app.core.models import (
@@ -44,7 +47,6 @@ from app.core.models import (
     TEMPLATE_PROJECT,
     Board,
     Group,
-    PortfolioMember,
     Template,
     User,
     WorkspaceMember,
@@ -61,27 +63,6 @@ def _out(t: Template) -> TemplateOut:
     )
 
 
-def _group_checked(db: Session, user: User, group_id: int, min_role: str) -> tuple[Group, Board]:
-    group = db.get(Group, group_id)
-    if group is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Introuvable")
-    try:
-        board = get_board_checked(db, user, group.board_id, min_role)
-    except HTTPException as exc:
-        if exc.status_code == status.HTTP_404_NOT_FOUND:
-            raise HTTPException(status.HTTP_404_NOT_FOUND, "Introuvable") from None
-        raise
-    return group, board
-
-
-def _new_board(db: Session, workspace_id: int, name: str) -> Board:
-    position = (db.scalar(select(func.max(Board.position)).where(Board.workspace_id == workspace_id)) or 0) + 1
-    board = Board(workspace_id=workspace_id, name=name, position=position, phase="idea")
-    db.add(board)
-    db.flush()
-    return board
-
-
 def _member_ids(db: Session, workspace_id: int) -> set[int]:
     return set(db.scalars(select(WorkspaceMember.user_id).where(WorkspaceMember.workspace_id == workspace_id)))
 
@@ -94,7 +75,7 @@ def duplicate_group_route(
     group_id: int, body: DuplicateGroupIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)
 ):
     """DUP-01 à DUP-06."""
-    group, board = _group_checked(db, user, group_id, ROLE_MEMBER)
+    group, board = get_child_checked(db, Group, group_id, user, ROLE_MEMBER)
     new = duplicate_group(db, user, board, group, body.with_values)
     audit(db, user, "duplicate", "group", new.id, board.workspace_id,  # DUP-30
           source_group_id=group.id, title=new.title, with_values=body.with_values)
@@ -107,11 +88,9 @@ def duplicate_board_route(
     board_id: int, body: DuplicateBoardIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)
 ):
     """DUP-10 à DUP-15 : le créateur de la copie en est chef de projet, phase « Idée »."""
-    from app.api.routes.portfolios import request_link
-
     source = get_board_checked(db, user, board_id, ROLE_MEMBER)
     check_workspace(db, user, body.workspace_id, ROLE_MEMBER)
-    target = _new_board(db, body.workspace_id, body.name)
+    target = new_board(db, body.workspace_id, body.name, phase="idea")
     target.manager_id = user.id
     duplicate_board(db, user, source, target, body.with_values, _member_ids(db, body.workspace_id))
     audit(db, user, "duplicate", "board", target.id, target.workspace_id,  # DUP-30
@@ -164,7 +143,7 @@ def save_group_template(
     group_id: int, body: TemplateSave, user: User = Depends(get_current_user), db: Session = Depends(get_db)
 ):
     """MOD-01 à MOD-06."""
-    group, board = _group_checked(db, user, group_id, ROLE_MEMBER)
+    group, board = get_child_checked(db, Group, group_id, user, ROLE_MEMBER)
     return _save(db, user, TEMPLATE_GROUP, board, [group], body)
 
 
@@ -180,24 +159,6 @@ def save_board_template(
 # ─── Consultation et gestion ───────────────────────────────────────────────
 
 
-def _portfolio_ids(db: Session, user: User) -> dict[int, str]:
-    return dict(db.execute(
-        select(PortfolioMember.portfolio_id, PortfolioMember.role).where(PortfolioMember.user_id == user.id)
-    ).all())
-
-
-def usable_template(db: Session, user: User, template_id: int, kind: str) -> Template:
-    """MOD-03, MOD-22 : son propre modèle personnel, ou un modèle approuvé d'un de ses portefeuilles."""
-    t = db.get(Template, template_id)
-    ok = t is not None and t.kind == kind and (
-        (t.portfolio_id is None and t.author_id == user.id)
-        or (t.status == LINK_APPROVED and t.portfolio_id in _portfolio_ids(db, user))
-    )
-    if not ok:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Modèle introuvable")
-    return t  # type: ignore[return-value]
-
-
 @router.get("/templates", response_model=TemplateCatalog)
 def template_catalog(
     kind: str = TEMPLATE_PROJECT, user: User = Depends(get_current_user), db: Session = Depends(get_db)
@@ -207,7 +168,7 @@ def template_catalog(
         select(Template).where(Template.kind == kind, Template.portfolio_id.is_(None), Template.author_id == user.id)
         .order_by(Template.name)
     ).all()
-    pf_ids = _portfolio_ids(db, user)
+    pf_ids = portfolio_roles(db, user)
     shared = db.scalars(
         select(Template).where(
             Template.kind == kind, Template.status == LINK_APPROVED, Template.portfolio_id.in_(pf_ids)
@@ -319,23 +280,6 @@ def decide_template(
     audit(db, user, "decision", "template", t.id, portfolio_id=t.portfolio_id, status=t.status, note=t.note)
     db.commit()
     return _out(t)
-
-
-# ─── Utilisation ────────────────────────────────────────────────────────────
-
-
-def create_board_from_template(
-    db: Session, user: User, workspace_id: int, name: str, use: TemplateUse
-) -> Board:
-    """MOD-30, MOD-31, MOD-33."""
-    t = usable_template(db, user, use.template_id, TEMPLATE_PROJECT)
-    board = _new_board(db, workspace_id, name)
-    board.manager_id = user.id
-    apply_template(db, user, board, t.content, new_board=True, keep_dates=use.keep_dates,
-                   start=use.start_date or date.today())
-    audit(db, user, "create", "board", board.id, workspace_id, name=board.name,
-          template_id=t.id, keep_dates=use.keep_dates)
-    return board
 
 
 @router.post("/boards/{board_id}/groups/from-template", response_model=list[GroupOut], status_code=201)

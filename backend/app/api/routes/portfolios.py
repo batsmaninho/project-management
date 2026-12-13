@@ -29,12 +29,12 @@ from app.api.schemas import (
     ProjectFields,
     UserBrief,
 )
+from app.api.services import request_link
 from app.core.database import get_db
 from app.core.models import (
     LINK_APPROVED,
     LINK_PENDING,
     LINK_REJECTED,
-    PF_CONTRIBUTOR,
     PF_MANAGER,
     PF_VIEWER,
     ROLE_MEMBER,
@@ -54,29 +54,6 @@ def _clear_portfolio(board: Board) -> None:
     board.override_health = board.override_cost = None
     board.override_time = board.override_resources = None
     board.override_comment, board.criticality = "", None
-
-
-# ─── Rattachement (utilisé aussi à la création d'un projet) ────────────────
-
-
-def request_link(db: Session, user: User, board: Board, portfolio_id: int) -> None:
-    """PORT-32 à PORT-34, PORT-46 : demande de rattachement par le chef de projet."""
-    role = portfolio_role(db, user, portfolio_id)
-    if role not in (PF_CONTRIBUTOR, PF_MANAGER):
-        raise HTTPException(
-            status.HTTP_403_FORBIDDEN,
-            "Il faut être contributeur ou gestionnaire de ce portefeuille",
-        )
-    previous = board.portfolio_id
-    board.portfolio_id = portfolio_id
-    board.portfolio_status = LINK_APPROVED if role == PF_MANAGER else LINK_PENDING
-    board.portfolio_note = ""
-    db.flush()
-    db.refresh(board, ["portfolio"])
-    audit(
-        db, user, "portfolio_request", "board", board.id, board.workspace_id,
-        portfolio_id=portfolio_id, previous_portfolio_id=previous, status=board.portfolio_status,
-    )
 
 
 @router.post("/boards/{board_id}/portfolio", response_model=dict)

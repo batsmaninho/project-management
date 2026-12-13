@@ -9,9 +9,9 @@ import copy
 from datetime import date, timedelta
 from typing import Any
 
-from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.core.boards import next_position
 from app.core.columns import ROLE_LOAD_SPENT
 from app.core.models import Board, BoardColumn, Group, Item, User
 
@@ -233,13 +233,6 @@ def _match_column(board: Board, spec: dict) -> BoardColumn | None:
     return next((c for c in board.columns if c.type == spec["type"] and c.title == spec["title"]), None)
 
 
-def _next_position(db: Session, model, **filters) -> float:
-    stmt = select(func.max(model.position))
-    for key, value in filters.items():
-        stmt = stmt.where(getattr(model, key) == value)
-    return (db.scalar(stmt) or 0) + 1
-
-
 def apply_template(
     db: Session, user: User, board: Board, content: dict, *, new_board: bool, keep_dates: bool, start: date | None
 ) -> list[Group]:
@@ -254,7 +247,7 @@ def apply_template(
             existing = BoardColumn(
                 board_id=board.id, title=spec["title"], type=spec["type"],
                 settings=copy.deepcopy(spec.get("settings") or {}), width=spec.get("width", 160),
-                position=_next_position(db, BoardColumn, board_id=board.id),
+                position=next_position(db, BoardColumn, board_id=board.id),
             )
             db.add(existing)
             db.flush()
@@ -294,7 +287,7 @@ def apply_template(
     for gspec in content.get("groups", []):
         group = Group(
             board_id=board.id, title=gspec["title"], color=gspec["color"],
-            position=_next_position(db, Group, board_id=board.id),
+            position=next_position(db, Group, board_id=board.id),
         )
         db.add(group)
         db.flush()
