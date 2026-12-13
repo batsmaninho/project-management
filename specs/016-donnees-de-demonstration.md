@@ -44,7 +44,7 @@ leur phase, leur météo, leurs dates, leur budget, leur criticité et leur stat
 
 - DEMO-30 : Un nouvel espace **« Direction des achats »** : l'administrateur en est propriétaire, Nadia Lefèvre, Thomas Garnier et Inès Moreau en sont membres, Julien Roux en est **lecteur**.
 - DEMO-31 : Un nouveau portefeuille **« Portefeuille Achats »**, service « Direction des achats », description « Projets portés par la direction des achats ». Membres : administrateur et Nadia Lefèvre **gestionnaires**, Thomas Garnier et Inès Moreau **contributeurs**, Julien Roux **lecteur**.
-- DEMO-32 : Cinq projets dans l'espace « Direction des achats », qui couvrent ensemble **toutes les phases**, les **trois couleurs de météo**, **toutes les priorités** et **tous les statuts de rattachement** :
+- DEMO-32 : Six projets dans l'espace « Direction des achats », qui couvrent ensemble **toutes les phases sauf « En pause »** (montrée par le projet refusé, DEMO-36), les **trois couleurs de météo**, **toutes les priorités** et **tous les statuts de rattachement** :
 
 | Projet | Chef de projet | Phase | Météo (globale / coût / délai / ressources) | Priorité | Rattachement | Criticité |
 |---|---|---|---|---|---|---|
@@ -52,18 +52,19 @@ leur phase, leur météo, leurs dates, leur budget, leur criticité et leur stat
 | Politique d'achats responsables | Inès Moreau | Cadrage | vert / vert / vert / vert | Moyenne | approuvé | 3 |
 | Dématérialisation des factures fournisseurs | Thomas Garnier | Réalisation | rouge / rouge / rouge / orange | Critique | approuvé | 5 |
 | Rationalisation du panel fournisseurs | Inès Moreau | Clôture | vert / vert / vert / vert | Basse | approuvé | 2 |
-| Centrale d'achats groupe | Nadia Lefèvre | Idée | vert / — / — / — | Moyenne | **en attente** | — |
+| Audit des fournisseurs critiques | Inès Moreau | Terminé | vert / vert / vert / vert | Basse | approuvé | 1 |
+| Centrale d'achats groupe | Nadia Lefèvre | Idée | vert / vert / vert / vert | Moyenne | **en attente** | — |
 
 - DEMO-33 : Chaque projet a un commanditaire, des dates de début et de fin, un budget prévu et consommé, et un commentaire de météo quand elle n'est pas verte.
 - DEMO-34 : « Dématérialisation des factures fournisseurs » a sa **date de fin dépassée** (projet en retard, PORT-12) et au moins **deux tâches en retard** (PORT-11).
 - DEMO-35 : Le gestionnaire a **surchargé** la météo « Ressources » de « Refonte des contrats cadres » en **rouge**, avec le commentaire « Juriste partagé avec trois autres projets » (PORT-05).
-- DEMO-36 : Un sixième projet, **« Veille prix matières premières »** (Inès Moreau, phase En pause), a vu son rattachement **refusé** : il reste hors portefeuille (PORT-33).
+- DEMO-36 : Un septième projet, **« Veille prix matières premières »** (Inès Moreau, phase En pause), a vu son rattachement **refusé** : il reste hors portefeuille (PORT-33).
 
 ### Contenu des projets du portefeuille Achats
 
 - DEMO-40 : Chaque projet approuvé a **2 à 4 groupes** de couleurs différentes et **6 à 12 tâches** ; chaque tâche a un statut, un responsable, des dates de début et de fin et, sauf les jalons, une charge prévue et consommée.
 - DEMO-41 : Sur l'ensemble du portefeuille, on trouve des tâches dans **chacun des quatre statuts** (À faire, En cours, Bloqué, Terminé), au moins **trois jalons**, au moins **cinq dépendances** et au moins **deux tâches avec sous-éléments**.
-- DEMO-42 : L'avancement des projets approuvés est varié : « Rationalisation du panel fournisseurs » est presque terminé (au moins 80 %), « Politique d'achats responsables » à peine commencé (au plus 20 %).
+- DEMO-42 : L'avancement des projets approuvés est varié : « Rationalisation du panel fournisseurs » est presque terminé (au moins 80 %), « Politique d'achats responsables » à peine commencé (au plus 20 %), « Audit des fournisseurs critiques » terminé (100 %).
 - DEMO-43 : Pour « Centrale d'achats groupe » (Idée), le projet contient un seul groupe de 3 tâches « À faire ».
 
 ## Modèles (spec 015)
@@ -72,7 +73,7 @@ leur phase, leur météo, leurs dates, leur budget, leur criticité et leur stat
 
 ## Dates
 
-- DEMO-60 : Les dates des nouveaux projets et tâches sont **calculées à partir du jour du peuplement** (par exemple « début il y a 4 mois, fin dans 2 mois »), pour que la démonstration montre toujours des tâches en cours, à venir et en retard. Les dates de l'existant (DEMO-04, en 2027) ne changent pas.
+- DEMO-60 : Les dates des nouveaux projets et tâches sont **calculées à partir du jour du peuplement** (par exemple « début il y a 4 mois, fin dans 2 mois »), pour que la démonstration montre toujours des tâches en cours, à venir et en retard. Les dates de l'existant (DEMO-04, en 2027) ne changent pas ; les tâches ajoutées aux projets existants du Portefeuille DSI (DEMO-20, DEMO-21) restent dans les dates de leur projet, en 2027.
 
 ## Tests
 
@@ -90,6 +91,8 @@ leur phase, leur météo, leurs dates, leur budget, leur criticité et leur stat
 1. **Le Portefeuille DSI garde ses 3 projets** (2 approuvés, 1 en attente) : on n'y ajoute pas de projet, les tests d'interface qui comptent ses lignes restent inchangés. Le portefeuille Achats sert de vitrine complète.
 2. **Dates relatives acceptées (DEMO-60)** : les nouvelles données sont datées par rapport au jour du peuplement ; l'ERP reste en 2027, les deux portefeuilles n'ont donc pas la même époque.
 3. **Pas de mot de passe pour les comptes de démonstration** pour l'instant (DEMO-03) : seul l'administrateur initial se connecte. Julien Roux reste lecteur, ce qui se voit dans la liste des membres.
+4. **Phase « Terminé »** : un sixième projet approuvé, « Audit des fournisseurs critiques », est ajouté au portefeuille Achats (DEMO-32).
+5. **Météo d'un projet à l'état d'idée** : les quatre axes sont verts, l'outil n'ayant pas d'axe vide (DEMO-32).
 
 ## Questions ouvertes
 
