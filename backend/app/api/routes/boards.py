@@ -2,6 +2,7 @@
 
 import io
 import re
+from datetime import date
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -11,7 +12,7 @@ from openpyxl.styles import Font, PatternFill
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.api.deps import audit, check_workspace, get_board_checked, get_child_checked, get_current_user
+from app.api.deps import audit, check_workspace, get_board_checked, get_child_checked, get_current_user, workspace_role
 from app.api.schemas import (
     BoardOut,
     BoardUpdate,
@@ -27,13 +28,10 @@ from app.api.schemas import (
     ProjectFields,
     UserBrief,
 )
-from datetime import date
-
 from app.core import planning
 from app.core.boards import next_position
 from app.core.columns import LOAD_ROLES, InvalidValue, default_settings, normalize_value
 from app.core.database import get_db
-from app.core.projects import load_column_ids, load_totals, portfolio_info
 from app.core.models import (
     ROLE_MEMBER,
     ROLE_OWNER,
@@ -45,7 +43,7 @@ from app.core.models import (
     User,
     WorkspaceMember,
 )
-from app.api.deps import workspace_role
+from app.core.projects import load_column_ids, load_totals, portfolio_info
 
 router = APIRouter(tags=["boards"])
 

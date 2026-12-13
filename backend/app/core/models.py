@@ -10,7 +10,7 @@ Les valeurs des colonnes d'un élément sont stockées dans Item.values (JSONB),
 sous la forme {"<id de colonne>": valeur}.
 """
 
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 from typing import Final, Literal
 
 from sqlalchemy import (
@@ -32,7 +32,7 @@ from app.core.palette import COULEUR_PAR_DEFAUT
 
 
 def utcnow() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 # Valeurs permises des colonnes texte à liste fermée (contrôlées à l'entrée par l'API)

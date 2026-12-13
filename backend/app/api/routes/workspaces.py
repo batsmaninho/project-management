@@ -5,19 +5,20 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.api.deps import audit, check_workspace, get_current_user
-from app.api.services import create_board_from_template, request_link
 from app.api.schemas import (
     AuditOut,
     BoardBrief,
     BoardCreate,
-    TemplateUse,
     MemberOut,
     MemberSet,
+    TemplateUse,
     UserBrief,
     WorkspaceCreate,
     WorkspaceOut,
     brief,
 )
+from app.api.services import create_board_from_template, request_link
+from app.core.boards import create_board_with_defaults
 from app.core.database import get_db
 from app.core.models import (
     ROLE_MEMBER,
@@ -29,7 +30,6 @@ from app.core.models import (
     WorkspaceMember,
     WorkspaceRole,
 )
-from app.core.boards import create_board_with_defaults
 
 router = APIRouter(prefix="/workspaces", tags=["workspaces"])
 
