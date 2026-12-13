@@ -26,7 +26,7 @@ async def lifespan(app: FastAPI):
 def create_app() -> FastAPI:
     dev = get_settings().APP_ENV != "production"
     app = FastAPI(
-        title="Project",
+        title="project-management",
         lifespan=lifespan,
         docs_url="/api/docs" if dev else None,
         redoc_url=None,
