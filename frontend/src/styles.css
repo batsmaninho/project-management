@@ -168,6 +168,7 @@ table.grid .add-row input { border: none; height: 36px; }
 .item-name .item-menu { visibility: hidden; border: none; background: transparent; padding: 0 6px; }
 tr:hover .item-name .item-menu { visibility: visible; }
 .group-count { color: var(--muted); font-size: 12px; font-weight: normal; }
+.group-count .group-overdue { color: var(--danger); font-weight: 600; } /* UI-39 */
 
 /* ─── Menus contextuels ────────────────────────────────────────────────── */
 

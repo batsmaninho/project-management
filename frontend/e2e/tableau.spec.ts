@@ -52,7 +52,7 @@ test("UI-30 UI-31 UI-33 ORD-25 : groupes dans l'ordre, nombre d'éléments, lign
       await expect(td).toHaveCSS("background-color", couleur!);
       expect(Math.round((await td.boundingBox())!.width)).toBe(3);
     }
-    await expect(g.locator(".group-count")).toHaveText("3 éléments");
+    await expect(g.locator(".group-count")).toHaveText(/^3 éléments · /);
     await expect(g.getByPlaceholder("＋ Ajouter un élément")).toBeVisible();
   }
   // UI-31 : le nom de l'élément, puis une cellule par colonne (6 colonnes)
@@ -70,7 +70,7 @@ test("UI-30 : un groupe se replie et se déplie", async ({ page }) => {
   await expect(cadrage.locator("table.grid")).toBeVisible();
   await cadrage.locator(".caret").click();
   await expect(cadrage.locator("table.grid")).toHaveCount(0);
-  await expect(cadrage.locator(".group-count")).toHaveText("3 éléments");
+  await expect(cadrage.locator(".group-count")).toHaveText(/^3 éléments · /);
   await cadrage.locator(".caret").click();
   await expect(cadrage.locator("table.grid")).toBeVisible();
 });

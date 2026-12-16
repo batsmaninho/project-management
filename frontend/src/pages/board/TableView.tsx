@@ -5,7 +5,7 @@ import { COLUMN_TYPE_LABEL, formatDays, type Board, type Column, type ColumnType
 import { EditableText } from "../../components/Editable";
 import { Modal, Popover } from "../../components/ui";
 import { GroupFromTemplateDialog, SaveTemplateDialog } from "../../components/templates";
-import { Cell, isDone } from "./cells";
+import { Cell, isDone, isOverdue } from "./cells";
 import type { BoardActions } from "./actions";
 import { childrenOf, isLoadColumn, itemLoad } from "./planning";
 import { useReorderDrag, type DragState } from "./reorder";
@@ -93,6 +93,9 @@ function GroupTable({ board, group, reorder, items, actions, readOnly, openDialo
   childMap: Map<number, Item[]>; isOpen: (id: number) => boolean; toggle: (id: number, value?: boolean) => void;
 }) {
   const tasks = items.filter((i) => i.parent_id == null);
+  // UI-39 : avancement du groupe, sur ses éléments sans leurs sous-éléments (SUB-06)
+  const doneCount = tasks.filter((i) => isDone(board, i)).length;
+  const overdueCount = tasks.filter((i) => isOverdue(board, i)).length;
   const shown = new Set(items.map((i) => i.id));
   const loadCols = board.columns.filter(isLoadColumn);
   const [collapsedState, setCollapsed] = useState(false);
@@ -118,7 +121,11 @@ function GroupTable({ board, group, reorder, items, actions, readOnly, openDialo
         <span className="caret" onClick={() => setCollapsed(!collapsedState)}>{collapsedState ? "▸" : "▾"}</span>
         <span className="group-dot" style={{ background: group.color }} />
         <EditableText value={group.title} disabled={readOnly} onSave={(title) => actions.updateGroup(group.id, { title })} />
-        <span className="group-count">{tasks.length} élément{tasks.length > 1 ? "s" : ""}</span>
+        <span className="group-count">
+          {tasks.length} élément{tasks.length > 1 ? "s" : ""}
+          {" · "}{doneCount} terminé{doneCount > 1 ? "s" : ""}
+          {overdueCount > 0 && <>{" · "}<span className="group-overdue">{overdueCount} en retard</span></>}
+        </span>
         {!readOnly && <button className="ghost" onClick={() => { setDupMenu(false); setMenu(true); }} title="Options du groupe">⋯</button>}
         {menu && (
           <Popover onClose={() => setMenu(false)} style={{ top: 30, left: 0, color: "var(--text)", fontWeight: "normal", fontSize: 14, width: 236 }}>

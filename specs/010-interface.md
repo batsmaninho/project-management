@@ -1,6 +1,6 @@
 # 010 — Interface utilisateur v0
 
-Statut : **Validée** (v0, UI-39 à coder ; le reste est implémenté) — validée le 11/12/2026, le propriétaire a délégué la proposition
+Statut : **Implémentée** (v0) — validée le 11/12/2026, le propriétaire a délégué la proposition
 (« en exploratoire »). Elle sera affinée à l'usage.
 Section « Identité visuelle » : **Implémentée** le 13/12/2026.
 Complément « messages d'erreur en français » (UI-07) : **Implémentée** le 13/12/2026 (état des lieux du 13/12/2026).

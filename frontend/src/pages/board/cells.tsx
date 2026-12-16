@@ -16,6 +16,16 @@ export function isDone(board: Board, item: Item): boolean {
   return !!label?.done;
 }
 
+/** PORT-11, DEP-05 : non terminé, avec une date dépassée (colonne date ou fin de chronologie). */
+export function isOverdue(board: Board, item: Item, today = todayIso()): boolean {
+  if (isDone(board, item)) return false;
+  return board.columns.some((c) => {
+    const v = item.values[String(c.id)];
+    const end = c.type === "date" ? v : c.type === "timeline" ? (v as Timeline | null)?.end : null;
+    return typeof end === "string" && end < today;
+  });
+}
+
 /** UI-32 : cellule modifiable selon le type de colonne. */
 export function Cell({ board, column, item, readOnly, onChange, subItems = [] }: {
   board: Board; column: Column; item: Item; readOnly: boolean; onChange: (value: unknown) => void;

@@ -184,7 +184,7 @@ test.describe("Groupes", () => {
     await page.mouse.move(x, y - 10, { steps: 3 });
     // ORD-21 : tous les groupes repliés pendant le glisser (titre et nombre d'éléments seulement)
     await expect(page.locator("table.grid")).toHaveCount(0);
-    await expect(groupe(page, "Groupe C").locator(".group-count")).toHaveText("2 éléments");
+    await expect(groupe(page, "Groupe C").locator(".group-count")).toHaveText(/^2 éléments · /);
     // Au-dessus du premier groupe
     const premier = (await page.locator("[data-group-id]").first().boundingBox())!;
     await page.mouse.move(x, premier.y + 4, { steps: 10 });
