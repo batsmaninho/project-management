@@ -45,6 +45,7 @@ Identité visuelle propre à l'outil, sans reprendre celle d'un produit existant
 - UI-36 : Menu d'élément : supprimer, déplacer vers un autre groupe.
 - UI-37 : Menu « ⋯ » du groupe : **couleur du groupe** (pastilles, la couleur actuelle est cochée) et, séparé en rouge, **« Supprimer le groupe »** (avec confirmation). Le titre du groupe et son menu **restent visibles quand le tableau défile horizontalement**. (Décision du 12/12/2026.)
 - UI-38 : Un menu ou une fenêtre flottante (dépendances, statut, groupe…) qui manquerait de place en bas de l'écran ou du tableau **s'ouvre au-dessus** de son élément ; sinon sa hauteur est limitée à la place disponible. Ses boutons (« Valider », « Annuler ») restent **toujours visibles** sans faire défiler la page. (Retour de test du 12/12/2026.)
+- UI-39 : **Avancement du groupe** à côté du titre, après le nombre d'éléments (UI-31) : « 3 éléments · 1 terminé · 2 en retard ». Les règles sont celles du projet : « terminé » d'après la première colonne statut (PORT-10), « en retard » = non terminé avec une date dépassée, dans une colonne date ou en fin de chronologie (PORT-11, DEP-05). Seuls les éléments du groupe comptent, pas leurs sous-éléments (SUB-06). « en retard » s'affiche **en rouge** et seulement s'il y en a au moins un. Pendant une recherche, les nombres portent sur les éléments affichés. (Demande du propriétaire du 16/12/2026.)
 
 ### Vue Kanban
 
